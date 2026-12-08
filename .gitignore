@@ -33,3 +33,5 @@ Thumbs.db
 # tooling
 .eslintcache
 .vercel
+
+*storybook.log
