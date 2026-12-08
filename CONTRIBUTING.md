@@ -19,18 +19,23 @@ pnpm dev       # http://localhost:5173
 
 ## Scripts
 
-| Script           | What it does                                                     |
-| ---------------- | ---------------------------------------------------------------- |
-| `pnpm dev`       | Start the Vite dev server                                        |
-| `pnpm build`     | Typecheck, then build for production into `dist/`                |
-| `pnpm preview`   | Serve the production build locally                               |
-| `pnpm lint`      | ESLint (including architecture boundaries) and Prettier check    |
-| `pnpm lint:fix`  | Fix what ESLint and Prettier can fix automatically               |
-| `pnpm typecheck` | `tsc -b` across app and tooling projects                         |
-| `pnpm test`      | Vitest in watch mode                                             |
-| `pnpm test:ci`   | Vitest once, with coverage thresholds (domain 100%, overall 90%) |
-| `pnpm knip`      | Find unused files, exports and dependencies                      |
-| `pnpm size`      | Check the production bundle against the size budget              |
+| Script                 | What it does                                                                 |
+| ---------------------- | ---------------------------------------------------------------------------- |
+| `pnpm dev`             | Start the Vite dev server                                                    |
+| `pnpm build`           | Typecheck, then build for production into `dist/`                            |
+| `pnpm preview`         | Serve the production build locally                                           |
+| `pnpm lint`            | ESLint (including architecture boundaries) and Prettier check                |
+| `pnpm lint:fix`        | Fix what ESLint and Prettier can fix automatically                           |
+| `pnpm typecheck`       | `tsc -b` across app and tooling projects                                     |
+| `pnpm test`            | Vitest in watch mode                                                         |
+| `pnpm test:ci`         | Unit tests (jsdom) once, with coverage thresholds (domain 100%, overall 90%) |
+| `pnpm test:storybook`  | Every story as a test in Chromium: render, `play()` interactions, axe        |
+| `pnpm storybook`       | Storybook dev server on http://localhost:6006                                |
+| `pnpm build-storybook` | Static Storybook build into `storybook-static/`                              |
+| `pnpm knip`            | Find unused files, exports and dependencies                                  |
+| `pnpm size`            | Check the production bundle against the size budget                          |
+
+The first `pnpm test:storybook` needs a browser: `pnpm exec playwright install chromium`.
 
 ## Workflow
 
