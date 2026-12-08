@@ -1,7 +1,10 @@
 import { fileURLToPath, URL } from 'node:url';
 
 import babel from '@rolldown/plugin-babel';
+import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
+import tailwindcss from '@tailwindcss/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
+import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
 
 const TEST_MODE = 'test';
@@ -13,6 +16,7 @@ export default defineConfig(({ mode }) => ({
     // It is a semantics-preserving optimisation, so unit tests use plain components and the
     // E2E suite exercises the compiled build.
     ...(mode === TEST_MODE ? [] : [babel({ presets: [reactCompilerPreset()] })]),
+    tailwindcss(),
   ],
   resolve: {
     alias: {
@@ -24,11 +28,6 @@ export default defineConfig(({ mode }) => ({
     sourcemap: true,
   },
   test: {
-    environment: 'jsdom',
-    setupFiles: ['./src/test/setup.ts'],
-    include: ['src/**/*.test.{ts,tsx}'],
-    restoreMocks: true,
-    unstubGlobals: true,
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
@@ -52,5 +51,34 @@ export default defineConfig(({ mode }) => ({
         },
       },
     },
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'unit',
+          environment: 'jsdom',
+          setupFiles: ['./src/test/setup.ts'],
+          include: ['src/**/*.test.{ts,tsx}'],
+          restoreMocks: true,
+          unstubGlobals: true,
+        },
+      },
+      {
+        extends: true,
+        // Runs every story as a test in a real browser: render, play() interactions and axe checks.
+        plugins: [
+          storybookTest({ configDir: fileURLToPath(new URL('./.storybook', import.meta.url)) }),
+        ],
+        test: {
+          name: 'storybook',
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright(),
+            instances: [{ browser: 'chromium' }],
+          },
+        },
+      },
+    ],
   },
 }));

@@ -2,3 +2,5 @@ overrides:
   # jsx-a11y 6.10 has not yet widened its peer range to ESLint 10. Its rules run cleanly under
   # ESLint 10 (the lint job runs them on every PR); drop this once upstream publishes support.
   'eslint-plugin-jsx-a11y>eslint:peer': '^10.0.0'
+allowBuilds:
+  esbuild: true
