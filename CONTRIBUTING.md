@@ -1,0 +1,87 @@
+# Contributing
+
+Thanks for taking a look. This project is a portfolio piece, so the workflow is
+deliberately the same as on a professional team.
+
+## Prerequisites
+
+- **Node** — the version in [`.nvmrc`](.nvmrc) (current LTS). With nvm or fnm:
+  `nvm use` / `fnm use`.
+- **pnpm** — the version in `package.json` → `packageManager`. Install it with
+  the [standalone installer](https://pnpm.io/installation) or with Corepack
+  (`npm i -g corepack@latest && corepack enable`; Node 25+ no longer bundles
+  Corepack).
+
+```sh
+pnpm install   # also installs the Git hooks
+pnpm dev       # http://localhost:5173
+```
+
+## Scripts
+
+| Script           | What it does                                                     |
+| ---------------- | ---------------------------------------------------------------- |
+| `pnpm dev`       | Start the Vite dev server                                        |
+| `pnpm build`     | Typecheck, then build for production into `dist/`                |
+| `pnpm preview`   | Serve the production build locally                               |
+| `pnpm lint`      | ESLint (including architecture boundaries) and Prettier check    |
+| `pnpm lint:fix`  | Fix what ESLint and Prettier can fix automatically               |
+| `pnpm typecheck` | `tsc -b` across app and tooling projects                         |
+| `pnpm test`      | Vitest in watch mode                                             |
+| `pnpm test:ci`   | Vitest once, with coverage thresholds (domain 100%, overall 90%) |
+| `pnpm knip`      | Find unused files, exports and dependencies                      |
+| `pnpm size`      | Check the production bundle against the size budget              |
+
+## Workflow
+
+1. **Issue first.** Every change starts from a GitHub issue.
+2. **Branch** from `main` as `type/short-name`, for example `feat/move-history`
+   or `chore/ci-cache`.
+3. **Commit** using [Conventional Commits](https://www.conventionalcommits.org/).
+   Keep commits small and focused; commitlint checks every message.
+4. **Open a PR** using the template. The PR title must also be a Conventional
+   Commit, because PRs are squash-merged and the title becomes the commit on
+   `main` (and the changelog entry).
+5. **CI must be green** before merging. `main` is protected.
+
+Before opening a PR, run:
+
+```sh
+pnpm lint && pnpm typecheck && pnpm test:ci && pnpm build
+```
+
+## Git hooks
+
+Installed automatically by `pnpm install` (Husky):
+
+| Hook         | Runs                                           |
+| ------------ | ---------------------------------------------- |
+| `pre-commit` | lint-staged: ESLint + Prettier on staged files |
+| `commit-msg` | commitlint                                     |
+| `pre-push`   | typecheck + unit tests                         |
+
+## Architecture rules
+
+`src/` is split into layers, and ESLint (`eslint-plugin-boundaries`) fails the
+build when an import crosses a boundary:
+
+- `domain` is pure TypeScript: it imports only `domain` and no npm packages or
+  browser APIs.
+- `shared` imports only `shared`.
+- `features/<name>` may import `domain`, `shared` and its own feature, never
+  another feature.
+- `app` composes everything.
+
+Significant technical decisions are recorded as ADRs in
+[`docs/adr`](docs/adr/README.md). If your change makes one, add an ADR.
+
+## Pinned versions
+
+Dependencies track the latest stable releases, with these exceptions:
+
+| Package      | Pinned to | Why                                                                                                                 | Remove when                                             |
+| ------------ | --------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `typescript` | `~6.0`    | `typescript-eslint` (type-aware lint rules) supports TypeScript `<6.1`. TypeScript 7 (native) is not yet supported. | `typescript-eslint` adds TypeScript 7 to its peer range |
+
+Peer-range overrides live in `pnpm-workspace.yaml`, each with a comment saying
+when to remove it.

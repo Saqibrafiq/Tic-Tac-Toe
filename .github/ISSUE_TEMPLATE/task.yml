@@ -1,0 +1,25 @@
+name: Task
+description: Engineering work such as tooling, refactoring, docs or tests.
+title: 'chore: '
+labels: ['type:chore']
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and acceptance criteria
+      placeholder: |
+        - [ ] ...
+    validations:
+      required: true
+  - type: input
+    id: phase
+    attributes:
+      label: Phase
+      description: Phase from docs/AGENT_BRIEF.md §7, if any.
+      placeholder: Phase 2
