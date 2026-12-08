@@ -1,0 +1,13 @@
+# Architecture decision records
+
+Each ADR records one significant decision: the context, the options considered,
+what was chosen and what it costs. ADRs are immutable once accepted; a later
+decision supersedes an earlier one with a new ADR.
+
+New ADR: copy [`template.md`](template.md) to `NNNN-short-title.md`.
+
+| #                                                  | Decision                                | Status   |
+| -------------------------------------------------- | --------------------------------------- | -------- |
+| [0001](0001-vite-spa-over-nextjs.md)               | Vite single-page app instead of Next.js | Accepted |
+| [0002](0002-pnpm.md)                               | pnpm as the package manager             | Accepted |
+| [0003](0003-git-hooks-and-conventional-commits.md) | Git hooks and Conventional Commits      | Accepted |

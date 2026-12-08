@@ -1,0 +1,198 @@
+import js from '@eslint/js';
+import { defineConfig, globalIgnores } from 'eslint/config';
+import prettier from 'eslint-config-prettier/flat';
+import boundaries from 'eslint-plugin-boundaries';
+import jsxA11y from 'eslint-plugin-jsx-a11y';
+import reactHooks from 'eslint-plugin-react-hooks';
+import reactRefresh from 'eslint-plugin-react-refresh';
+import simpleImportSort from 'eslint-plugin-simple-import-sort';
+import globals from 'globals';
+import tseslint from 'typescript-eslint';
+
+/**
+ * Architecture layers (see docs/AGENT_BRIEF.md §4). Each folder under src/ is an element; the
+ * `boundaries/dependencies` policies below are the only allowed import directions.
+ */
+const ELEMENTS = [
+  { type: 'app', pattern: 'src/app', partialMatch: false },
+  { type: 'domain', pattern: 'src/domain/*', capture: ['context'], partialMatch: false },
+  { type: 'feature', pattern: 'src/features/*', capture: ['feature'], partialMatch: false },
+  { type: 'shared', pattern: 'src/shared/*', capture: ['kind'], partialMatch: false },
+  { type: 'worker', pattern: 'src/workers', partialMatch: false },
+  { type: 'test', pattern: 'src/test', partialMatch: false },
+];
+
+const NOT_DOMAIN = ['app', 'feature', 'shared', 'worker', 'test'];
+
+/** Browser APIs that must never appear in the pure domain layer. */
+const BROWSER_GLOBALS = [
+  'window',
+  'document',
+  'navigator',
+  'location',
+  'localStorage',
+  'sessionStorage',
+  'fetch',
+  'setTimeout',
+  'setInterval',
+  'requestAnimationFrame',
+] as const;
+
+export default defineConfig(
+  globalIgnores([
+    'dist',
+    'coverage',
+    'storybook-static',
+    'playwright-report',
+    'test-results',
+    'node_modules',
+  ]),
+
+  {
+    linterOptions: { reportUnusedDisableDirectives: 'error' },
+  },
+
+  js.configs.recommended,
+  tseslint.configs.strictTypeChecked,
+  tseslint.configs.stylisticTypeChecked,
+  {
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    plugins: { 'simple-import-sort': simpleImportSort },
+    rules: {
+      'simple-import-sort/imports': 'error',
+      'simple-import-sort/exports': 'error',
+      '@typescript-eslint/consistent-type-imports': 'error',
+      '@typescript-eslint/consistent-type-exports': 'error',
+      '@typescript-eslint/switch-exhaustiveness-check': 'error',
+      '@typescript-eslint/no-non-null-assertion': 'error',
+      '@typescript-eslint/ban-ts-comment': [
+        'error',
+        { 'ts-expect-error': 'allow-with-description', 'ts-ignore': true },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'ExportDefaultDeclaration',
+          message: 'Use named exports (config files are exempt).',
+        },
+      ],
+    },
+  },
+
+  // Node-side config files
+  {
+    files: ['*.config.ts', 'types/**/*.d.ts'],
+    languageOptions: { globals: globals.node },
+    rules: { 'no-restricted-syntax': 'off' },
+  },
+
+  // React application code
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    languageOptions: { globals: globals.browser },
+    extends: [
+      reactHooks.configs.flat['recommended-latest'],
+      reactRefresh.configs.vite,
+      jsxA11y.flatConfigs.strict,
+    ],
+  },
+
+  // Architecture boundaries
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    plugins: { boundaries },
+    settings: {
+      'import/resolver': {
+        typescript: { alwaysTryTypes: true, project: './tsconfig.app.json' },
+      },
+      'boundaries/elements': ELEMENTS,
+      'boundaries/files': [{ pattern: 'src/**/*.test.{ts,tsx}', category: 'test' }],
+    },
+    rules: {
+      'boundaries/no-unknown-files': 'error',
+      'boundaries/no-unknown-dependencies': 'error',
+      'boundaries/dependencies': [
+        'error',
+        {
+          default: 'disallow',
+          checkAllOrigins: true,
+          policies: [
+            // Only the outer layers may use npm packages and Node built-ins; domain stays pure.
+            {
+              from: { element: { types: NOT_DOMAIN } },
+              allow: { to: { module: { origin: ['external', 'core'] } } },
+            },
+            {
+              from: { element: { type: 'domain' } },
+              allow: { to: { element: { type: 'domain' } } },
+            },
+            {
+              from: { element: { type: 'shared' } },
+              allow: { to: { element: { type: 'shared' } } },
+            },
+            {
+              from: { element: { type: 'feature' } },
+              allow: [
+                { to: { element: { types: ['domain', 'shared'] } } },
+                {
+                  to: {
+                    element: {
+                      type: 'feature',
+                      captured: { feature: '{{ from.element.captured.feature }}' },
+                    },
+                  },
+                },
+              ],
+            },
+            {
+              from: { element: { type: 'worker' } },
+              allow: { to: { element: { types: ['domain', 'shared'] } } },
+            },
+            {
+              from: { element: { type: 'app' } },
+              allow: {
+                to: { element: { types: ['app', 'domain', 'feature', 'shared', 'worker'] } },
+              },
+            },
+            {
+              from: { element: { type: 'test' } },
+              allow: { to: { element: { types: NOT_DOMAIN.concat('domain') } } },
+            },
+            // Test files anywhere may use the shared test utilities.
+            {
+              from: { file: { categories: 'test' } },
+              allow: { to: { element: { type: 'test' } } },
+            },
+          ],
+        },
+      ],
+    },
+  },
+
+  // Domain purity: no browser APIs
+  {
+    files: ['src/domain/**/*.ts'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        ...BROWSER_GLOBALS.map((name) => ({
+          name,
+          message: 'The domain layer is pure: no browser APIs.',
+        })),
+      ],
+    },
+  },
+
+  // Tests
+  {
+    files: ['src/**/*.test.{ts,tsx}', 'src/test/**'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
+
+  prettier,
+);

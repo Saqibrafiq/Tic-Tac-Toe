@@ -1,0 +1,38 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":semanticCommits", ":semanticCommitTypeAll(chore)"],
+  "schedule": ["before 6am on monday"],
+  "timezone": "Europe/Paris",
+  "labels": ["type:chore", "area:deps"],
+  "rangeStrategy": "bump",
+  "minimumReleaseAge": "3 days",
+  "lockFileMaintenance": { "enabled": true, "schedule": ["before 6am on monday"] },
+  "packageRules": [
+    {
+      "description": "One weekly PR for all non-major updates",
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "all non-major dependencies",
+      "groupSlug": "all-minor-patch"
+    },
+    {
+      "description": "Group linting toolchain majors",
+      "matchPackageNames": ["eslint", "@eslint/**", "eslint-*", "typescript-eslint"],
+      "groupName": "eslint"
+    },
+    {
+      "description": "Group test toolchain majors",
+      "matchPackageNames": ["vitest", "@vitest/**", "@testing-library/**", "jsdom"],
+      "groupName": "test tooling"
+    },
+    {
+      "description": "Group GitHub Actions",
+      "matchManagers": ["github-actions"],
+      "groupName": "github actions"
+    },
+    {
+      "description": "Hold TypeScript below 6.1 until typescript-eslint supports it (see 'Pinned versions' in CONTRIBUTING.md)",
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<6.1.0"
+    }
+  ]
+}

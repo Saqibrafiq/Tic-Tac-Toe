@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
+    "lib": ["ES2023"],
+    "types": ["node"]
+  },
+  "include": [
+    "types",
+    "vite.config.ts",
+    "eslint.config.ts",
+    "prettier.config.ts",
+    "commitlint.config.ts",
+    "knip.config.ts",
+    "lint-staged.config.ts"
+  ]
+}
