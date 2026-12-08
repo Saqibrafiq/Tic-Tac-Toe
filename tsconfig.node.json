@@ -7,6 +7,7 @@
   },
   "include": [
     "types",
+    ".storybook/main.ts",
     "vite.config.ts",
     "eslint.config.ts",
     "prettier.config.ts",

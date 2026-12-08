@@ -66,6 +66,20 @@ jobs:
       - name: Check bundle budget
         run: pnpm size
 
+  storybook:
+    name: storybook
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Install Chromium for story tests
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Build Storybook
+        run: pnpm build-storybook
+      - name: Run story tests (render, interactions, axe)
+        run: pnpm test:storybook
+
   hygiene:
     name: hygiene
     runs-on: ubuntu-latest

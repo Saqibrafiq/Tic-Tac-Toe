@@ -6,9 +6,11 @@ decision supersedes an earlier one with a new ADR.
 
 New ADR: copy [`template.md`](template.md) to `NNNN-short-title.md`.
 
-| #                                                  | Decision                                | Status   |
-| -------------------------------------------------- | --------------------------------------- | -------- |
-| [0001](0001-vite-spa-over-nextjs.md)               | Vite single-page app instead of Next.js | Accepted |
-| [0002](0002-pnpm.md)                               | pnpm as the package manager             | Accepted |
-| [0003](0003-git-hooks-and-conventional-commits.md) | Git hooks and Conventional Commits      | Accepted |
-| [0004](0004-pure-domain-engine.md)                 | Pure game rules, separate from the UI   | Accepted |
+| #                                                      | Decision                                | Status   |
+| ------------------------------------------------------ | --------------------------------------- | -------- |
+| [0001](0001-vite-spa-over-nextjs.md)                   | Vite single-page app instead of Next.js | Accepted |
+| [0002](0002-pnpm.md)                                   | pnpm as the package manager             | Accepted |
+| [0003](0003-git-hooks-and-conventional-commits.md)     | Git hooks and Conventional Commits      | Accepted |
+| [0004](0004-pure-domain-engine.md)                     | Pure game rules, separate from the UI   | Accepted |
+| [0005](0005-tailwind-v4-and-owned-radix-components.md) | Tailwind v4 and owned Radix components  | Accepted |
+| [0006](0006-design-tokens.md)                          | Design tokens as the only visual values | Accepted |

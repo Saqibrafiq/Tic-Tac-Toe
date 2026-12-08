@@ -1,4 +1,5 @@
 import js from '@eslint/js';
+import type { Linter } from 'eslint';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import prettier from 'eslint-config-prettier/flat';
 import boundaries from 'eslint-plugin-boundaries';
@@ -6,6 +7,7 @@ import jsxA11y from 'eslint-plugin-jsx-a11y';
 import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 import simpleImportSort from 'eslint-plugin-simple-import-sort';
+import storybook from 'eslint-plugin-storybook';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
@@ -86,7 +88,7 @@ export default defineConfig(
 
   // Node-side config files
   {
-    files: ['*.config.ts', 'types/**/*.d.ts'],
+    files: ['*.config.ts', 'types/**/*.d.ts', '.storybook/*.{ts,tsx}'],
     languageOptions: { globals: globals.node },
     rules: { 'no-restricted-syntax': 'off' },
   },
@@ -111,6 +113,8 @@ export default defineConfig(
         typescript: { alwaysTryTypes: true, project: './tsconfig.app.json' },
       },
       'boundaries/elements': ELEMENTS,
+      // Storybook config sits outside the layers; stories import its typed preview.
+      'boundaries/ignore': ['.storybook/**'],
       'boundaries/files': [{ pattern: 'src/**/*.test.{ts,tsx}', category: 'test' }],
     },
     rules: {
@@ -191,11 +195,13 @@ export default defineConfig(
     },
   },
 
-  // Tests
+  // Tests and stories
   {
-    files: ['src/**/*.test.{ts,tsx}', 'src/test/**'],
+    files: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/**/*.stories.tsx'],
     rules: { 'react-refresh/only-export-components': 'off' },
   },
+  // The plugin's exported config type is looser than ESLint's; the shape is a flat config array.
+  ...(storybook.configs['flat/recommended'] as unknown as Linter.Config[]),
 
   prettier,
 );
