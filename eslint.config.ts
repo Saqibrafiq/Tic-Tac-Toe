@@ -163,10 +163,13 @@ export default defineConfig(
               from: { element: { type: 'test' } },
               allow: { to: { element: { types: NOT_DOMAIN.concat('domain') } } },
             },
-            // Test files anywhere may use the shared test utilities.
+            // Test files anywhere (domain included) may use test libraries and shared test utils.
             {
               from: { file: { categories: 'test' } },
-              allow: { to: { element: { type: 'test' } } },
+              allow: [
+                { to: { element: { type: 'test' } } },
+                { to: { module: { origin: ['external', 'core'] } } },
+              ],
             },
           ],
         },
