@@ -24,13 +24,17 @@ reason looks junior.
 
 Current state: a 2021 vanilla-JS version (`css/`, `js/main.js`, `index.html`,
 `readme.md`) that stores state in DOM ids. No tests. Live at
-https://tic-tac-toe-theta-ten.vercel.app (Vercel).
+https://tic-tac-toe-theta-ten.vercel.app (Vercel, old account).
+
+The rewrite deploys from `main` to https://tic-tac-toe-lab-black.vercel.app
+(Vercel project linked to this GitHub repo).
 
 ---
 
 ## 2. Global rules (apply to every phase)
 
 ### Versions
+
 - Always install the **latest stable** version of every package
   (`pnpm add <pkg>@latest`). Check with `pnpm view <pkg> version` and read the
   current docs/migration notes before configuring. Don't rely on memory for
@@ -41,6 +45,7 @@ https://tic-tac-toe-theta-ten.vercel.app (Vercel).
   (`"packageManager"` field).
 
 ### Code standards
+
 - TypeScript `strict` + `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`,
   `noImplicitOverride`, `verbatimModuleSyntax`. No `any`, no `@ts-ignore`, no
   non-null `!` without a comment explaining why.
@@ -51,6 +56,7 @@ https://tic-tac-toe-theta-ten.vercel.app (Vercel).
 - All user-facing text goes through i18n.
 
 ### Git workflow
+
 - One GitHub issue per task; branch `type/short-name`; **Conventional Commits**;
   small, focused commits that tell a story.
 - PR template sections: Summary · Why · How to test · Screenshots/GIF · Checklist.
@@ -60,6 +66,7 @@ https://tic-tac-toe-theta-ten.vercel.app (Vercel).
 - Never commit secrets, `.env` files or generated coverage/build output.
 
 ### When unsure
+
 Ask me instead of guessing on product or design decisions. For technical
 decisions, choose, write an ADR, and move on.
 
@@ -67,46 +74,47 @@ decisions, choose, write an ADR, and move on.
 
 ## 3. Target tech stack
 
-| Area | Choice | Notes |
-|---|---|---|
-| Build | **Vite** + `@vitejs/plugin-react` | ADR: why Vite SPA over Next.js (no SSR/SEO need, static game, faster DX) |
-| UI | **React 19** + **React Compiler** (`babel-plugin-react-compiler`) | Avoid manual `useMemo`/`useCallback` unless measured |
-| Language | **TypeScript** (strict, see above) | |
-| Routing | **TanStack Router** (file-based, type-safe) | Routes: `/`, `/play`, `/insight`, `/stats`, `/settings`, 404 |
-| State | Pure domain engine + **Zustand** (with `persist` + selectors) | Engine is a pure reducer; store is a thin adapter |
-| Validation | **Zod** | Validate persisted/remote state and settings |
-| Styling | **Tailwind CSS v4** (CSS-first `@theme`) + `prettier-plugin-tailwindcss` | |
-| Components | **shadcn/ui** on **Radix UI** primitives, **CVA** variants, `tailwind-merge` + `clsx` (`cn()` helper) | Own the code in `src/shared/ui` |
-| Icons | `lucide-react` | |
-| Animation | **Motion** (`motion/react`, formerly Framer Motion) | `MotionConfig reducedMotion="user"` |
-| Effects | `canvas-confetti` (win celebration, respects reduced motion) | |
-| Fonts | Geist or Inter (self-hosted via `@fontsource-variable/*`) | |
-| AI | Minimax + alpha-beta in a **Web Worker** via **Comlink** | |
-| Viz | `d3-hierarchy` for layout + custom SVG/Motion rendering | For the AI search-tree view |
-| i18n | `i18next` + `react-i18next` | EN, DE, FR (I'm targeting France) |
-| PWA | `vite-plugin-pwa` (Workbox) | Installable, offline play |
-| Errors | `react-error-boundary` | Route-level and app-level boundaries |
-| Perf | `web-vitals`, Vercel Speed Insights | |
-| Unit tests | **Vitest** + **React Testing Library** + `@testing-library/user-event` + `@testing-library/jest-dom` | |
-| Property tests | **fast-check** | Engine invariants |
-| E2E | **Playwright** + `@axe-core/playwright` | Chromium, Firefox, WebKit, mobile viewport |
-| Visual regression | Playwright `toHaveScreenshot` | Stable, animation-disabled snapshots |
-| Component docs | **Storybook** (latest) + a11y addon + interaction tests | Deployed with the app or Chromatic |
-| Lint | **ESLint** flat config: `typescript-eslint` (strictTypeChecked), `react-hooks`, `react-refresh`, `jsx-a11y`, `eslint-plugin-boundaries`, import sorting | |
-| Format | Prettier + `.editorconfig` | |
-| Git hooks | **Husky** + **lint-staged** + **commitlint** (conventional) | pre-commit: lint-staged · commit-msg: commitlint · pre-push: typecheck + unit tests |
-| Hygiene | **knip** (unused files/deps/exports), **size-limit** (bundle budget) | |
-| CI | **GitHub Actions** | See section 6 |
-| Releases | **release-please** | Auto CHANGELOG, semver tags, GitHub Releases |
-| Deps | **Renovate** or Dependabot (grouped, weekly) | |
-| Security | CodeQL workflow, `pnpm audit` in CI, `SECURITY.md` | |
-| Deploy | **Vercel** (preview per PR, production on `main`) | |
+| Area              | Choice                                                                                                                                                  | Notes                                                                               |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Build             | **Vite** + `@vitejs/plugin-react`                                                                                                                       | ADR: why Vite SPA over Next.js (no SSR/SEO need, static game, faster DX)            |
+| UI                | **React 19** + **React Compiler** (`babel-plugin-react-compiler`)                                                                                       | Avoid manual `useMemo`/`useCallback` unless measured                                |
+| Language          | **TypeScript** (strict, see above)                                                                                                                      |                                                                                     |
+| Routing           | **TanStack Router** (file-based, type-safe)                                                                                                             | Routes: `/`, `/play`, `/insight`, `/stats`, `/settings`, 404                        |
+| State             | Pure domain engine + **Zustand** (with `persist` + selectors)                                                                                           | Engine is a pure reducer; store is a thin adapter                                   |
+| Validation        | **Zod**                                                                                                                                                 | Validate persisted/remote state and settings                                        |
+| Styling           | **Tailwind CSS v4** (CSS-first `@theme`) + `prettier-plugin-tailwindcss`                                                                                |                                                                                     |
+| Components        | **shadcn/ui** on **Radix UI** primitives, **CVA** variants, `tailwind-merge` + `clsx` (`cn()` helper)                                                   | Own the code in `src/shared/ui`                                                     |
+| Icons             | `lucide-react`                                                                                                                                          |                                                                                     |
+| Animation         | **Motion** (`motion/react`, formerly Framer Motion)                                                                                                     | `MotionConfig reducedMotion="user"`                                                 |
+| Effects           | `canvas-confetti` (win celebration, respects reduced motion)                                                                                            |                                                                                     |
+| Fonts             | Geist or Inter (self-hosted via `@fontsource-variable/*`)                                                                                               |                                                                                     |
+| AI                | Minimax + alpha-beta in a **Web Worker** via **Comlink**                                                                                                |                                                                                     |
+| Viz               | `d3-hierarchy` for layout + custom SVG/Motion rendering                                                                                                 | For the AI search-tree view                                                         |
+| i18n              | `i18next` + `react-i18next`                                                                                                                             | EN, DE, FR (I'm targeting France)                                                   |
+| PWA               | `vite-plugin-pwa` (Workbox)                                                                                                                             | Installable, offline play                                                           |
+| Errors            | `react-error-boundary`                                                                                                                                  | Route-level and app-level boundaries                                                |
+| Perf              | `web-vitals`, Vercel Speed Insights                                                                                                                     |                                                                                     |
+| Unit tests        | **Vitest** + **React Testing Library** + `@testing-library/user-event` + `@testing-library/jest-dom`                                                    |                                                                                     |
+| Property tests    | **fast-check**                                                                                                                                          | Engine invariants                                                                   |
+| E2E               | **Playwright** + `@axe-core/playwright`                                                                                                                 | Chromium, Firefox, WebKit, mobile viewport                                          |
+| Visual regression | Playwright `toHaveScreenshot`                                                                                                                           | Stable, animation-disabled snapshots                                                |
+| Component docs    | **Storybook** (latest) + a11y addon + interaction tests                                                                                                 | Deployed with the app or Chromatic                                                  |
+| Lint              | **ESLint** flat config: `typescript-eslint` (strictTypeChecked), `react-hooks`, `react-refresh`, `jsx-a11y`, `eslint-plugin-boundaries`, import sorting |                                                                                     |
+| Format            | Prettier + `.editorconfig`                                                                                                                              |                                                                                     |
+| Git hooks         | **Husky** + **lint-staged** + **commitlint** (conventional)                                                                                             | pre-commit: lint-staged · commit-msg: commitlint · pre-push: typecheck + unit tests |
+| Hygiene           | **knip** (unused files/deps/exports), **size-limit** (bundle budget)                                                                                    |                                                                                     |
+| CI                | **GitHub Actions**                                                                                                                                      | See section 6                                                                       |
+| Releases          | **release-please**                                                                                                                                      | Auto CHANGELOG, semver tags, GitHub Releases                                        |
+| Deps              | **Renovate** or Dependabot (grouped, weekly)                                                                                                            |                                                                                     |
+| Security          | CodeQL workflow, `pnpm audit` in CI, `SECURITY.md`                                                                                                      |                                                                                     |
+| Deploy            | **Vercel** (preview per PR, production on `main`)                                                                                                       |                                                                                     |
 
 ---
 
 ## 4. Architecture
 
 ### Folder structure
+
 ```
 src/
   app/                 # composition root: providers, router, global styles, error boundary
@@ -134,12 +142,14 @@ docs/
 ```
 
 ### Enforced rules (via `eslint-plugin-boundaries`)
+
 - `domain` imports nothing outside `domain`.
 - `shared` imports nothing from `features` or `app`.
 - `features` may import `domain` and `shared`, but **not other features**.
 - `app` composes everything.
 
 ### Data flow
+
 UI event → store action → `domain` reducer (pure) → new immutable state →
 selectors → UI. The AI runs in a worker and returns `{ move, tree, stats }`.
 Undo/redo comes from the move list (state = replay of moves).
@@ -173,6 +183,7 @@ Undo/redo comes from the move list (state = replay of moves).
 - **Optional sound:** short Web Audio tones, off by default, toggle in settings.
 
 ### Design system components (`src/shared/ui`)
+
 Button (variants: primary, secondary, ghost, outline, destructive; sizes; loading;
 icon-only), IconButton, Card, Badge, Kbd, Tooltip, Dialog, Sheet/Drawer,
 DropdownMenu, ToggleGroup, SegmentedControl, Switch, Select, Slider, Tabs,
@@ -210,6 +221,7 @@ README badges: CI, coverage, Lighthouse, license, release version, Vercel deploy
 ## 7. Phases (one PR or a small series of PRs each, then STOP)
 
 ### Phase 0: Housekeeping
+
 - `git tag v1.0.0-legacy` and push. Rename `master` → `main`.
 - With `gh` (if available): set default branch, delete `master`, add branch
   protection, create issues and labels (`type:feat`, `type:chore`, `area:domain`,
@@ -217,6 +229,7 @@ README badges: CI, coverage, Lighthouse, license, release version, Vercel deploy
   exact manual steps.
 
 ### Phase 1: Tooling foundation
+
 Remove the legacy files. Scaffold Vite + React + TS with pnpm. Add: strict tsconfig,
 path alias `@/`, ESLint flat config (all plugins above, incl. boundaries),
 Prettier, `.editorconfig`, `.nvmrc`, Husky + lint-staged + commitlint, Vitest +
@@ -226,6 +239,7 @@ CONTRIBUTING.md, Renovate. ADRs: 0001 Vite over Next.js, 0002 pnpm, 0003 Git
 hooks and Conventional Commits.
 
 ### Phase 2: Domain engine
+
 `src/domain/game`: types (`Player`, `Cell`, `Board`, `Line`, `GameStatus` as a
 discriminated union, `GameState`), `createGame`, `play`, `evaluate`, `undo`,
 `redo` (via move list and cursor), `replay(moves)`, selectors, `InvalidMoveError`.
@@ -236,11 +250,14 @@ replay(moves) is deterministic; undo then redo returns the same state).
 100% branch coverage enforced. ADR 0004: keep game rules pure and separate from the UI.
 
 ### Phase 3: Design system and theming
+
 Tokens, light/dark/system theme with no flash, fonts, `cn()`, all components in §5
 with stories and tests, Storybook set up and building in CI. ADRs 0005 Tailwind v4
-+ shadcn/Radix (own the code), 0006 design tokens.
+
+- shadcn/Radix (own the code), 0006 design tokens.
 
 ### Phase 4: Game UI
+
 Zustand store adapting the engine (with persist + Zod validation of stored
 state). Board as an accessible grid (`role="grid"`, roving tabindex, arrow keys,
 Enter/Space to play, `aria-live` announcements like "X played top-left. O's turn.").
@@ -251,6 +268,7 @@ Component tests with user-event for every interaction. ADR 0007 Zustand as a thi
 adapter over a pure engine.
 
 ### Phase 5: AI opponent
+
 `src/domain/ai`: minimax with alpha-beta pruning, move ordering, memoisation by
 board key; difficulties: Easy (random among legal moves), Medium (mix of best and
 random, seeded RNG so tests are deterministic), Unbeatable (perfect play).
@@ -262,6 +280,7 @@ visited with alpha-beta < plain minimax (assert and report the numbers).
 ADR 0008 AI in a Web Worker.
 
 ### Phase 6: AI Insight (the standout feature)
+
 `/insight` route and a side panel during play: shows the search tree for the
 current position. Use d3-hierarchy layout, render SVG nodes with Motion, colour by
 score, highlight the principal variation and pruned branches, zoom/pan, collapse
@@ -271,6 +290,7 @@ only visible nodes, compute in the worker. Fully keyboard-navigable as a tree
 (`role="tree"`). Tests + story. ADR 0009 visualising large trees with good performance.
 
 ### Phase 7: App shell and product polish
+
 TanStack Router routes (`/`, `/play`, `/insight`, `/stats`, `/settings`, 404) with
 animated transitions; app and route error boundaries with a friendly fallback;
 stats page (wins/losses/draws per difficulty, streaks, persisted); settings
@@ -280,6 +300,7 @@ prompt, update toast); SEO/meta + Open Graph image; web-vitals reporting.
 ADRs 0010 TanStack Router, 0011 i18n, 0012 PWA strategy.
 
 ### Phase 8: E2E, accessibility, visual and performance gates
+
 Playwright with page objects: full game vs. friend, win/draw, vs. each AI
 difficulty, undo/redo/time-travel, keyboard-only game, theme + language switch,
 persistence after reload, offline (PWA), insight panel interactions. axe on every
@@ -287,7 +308,9 @@ route in both themes. Visual snapshots of key screens (animations disabled).
 Lighthouse CI + size-limit budgets. All jobs from §6 required on `main`.
 
 ### Phase 9: Documentation and release
+
 README in this order:
+
 1. Hero GIF/screenshot (light + dark), one-line pitch, badges, live demo link
 2. Features
 3. Tech stack (with one-line reasons)
@@ -306,6 +329,7 @@ description, website and topics (`react`, `typescript`, `vite`, `tailwindcss`,
 `framer-motion`, `minimax`, `accessibility`, `playwright`, `design-system`, `pwa`).
 
 ### Phase 10 (optional): Online multiplayer
+
 Room links with real-time play via WebSockets (PartyKit/Cloudflare Durable
 Objects or a small Socket.IO server; check what's current and write an ADR). The
 server validates moves with the same `domain` engine (shared code). Handles
