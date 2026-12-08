@@ -7,7 +7,24 @@
       name="description"
       content="A tic-tac-toe game built as a showcase of frontend engineering."
     />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafafa" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#09090b" />
     <title>Tic-Tac-Toe Lab</title>
+    <!-- Apply the saved theme before first paint to avoid a flash. Keep the storage key in sync
+         with THEME_STORAGE_KEY in src/shared/lib/theme.ts (checked by theme.test.ts). -->
+    <script>
+      (function () {
+        try {
+          var preference = localStorage.getItem('tttlab-theme');
+          var dark =
+            preference === 'dark' ||
+            (preference !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+          var root = document.documentElement;
+          root.classList.toggle('dark', dark);
+          root.style.colorScheme = dark ? 'dark' : 'light';
+        } catch (error) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
