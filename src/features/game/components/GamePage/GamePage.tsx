@@ -9,6 +9,7 @@ import { VisuallyHidden } from '@/shared/ui/VisuallyHidden/VisuallyHidden';
 import { useAiOpponent } from '../../hooks/useAiOpponent';
 import { useCelebration } from '../../hooks/useCelebration';
 import { useGameShortcuts } from '../../hooks/useGameShortcuts';
+import { useGameSounds } from '../../hooks/useGameSounds';
 import { useGameStore } from '../../store/useGameStore';
 import { Announcer } from '../Announcer/Announcer';
 import { Board } from '../Board/Board';
@@ -42,6 +43,7 @@ export function GamePage({ renderInsight }: GamePageProps) {
   const game = useGameStore((state) => state.game);
   useGameShortcuts();
   useCelebration();
+  useGameSounds();
   useAiOpponent();
 
   return (

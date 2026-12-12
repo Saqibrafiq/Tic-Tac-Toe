@@ -1,15 +1,20 @@
 import { act, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { playSound } from '@/shared/lib/sound';
+import { usePreferences } from '@/shared/preferences/preferences';
+
 import { celebrate } from '../../lib/celebrate';
 import { playMoves, renderGame } from '../../test/renderGame';
 import { GamePage } from './GamePage';
 
 vi.mock('../../lib/celebrate', () => ({ celebrate: vi.fn(() => Promise.resolve()) }));
+vi.mock('@/shared/lib/sound', () => ({ playSound: vi.fn() }));
 
 describe('GamePage', () => {
   beforeEach(() => {
     vi.mocked(celebrate).mockClear();
+    vi.mocked(playSound).mockClear();
   });
 
   it('renders the title, board, controls, score and history', () => {
@@ -96,6 +101,33 @@ describe('GamePage', () => {
       store.getState().redo();
     });
     expect(celebrate).toHaveBeenCalledOnce();
+  });
+
+  it('does not celebrate when motion is reduced', () => {
+    usePreferences.getState().setMotion('reduce');
+    const { store } = renderGame(<GamePage />);
+    playMoves(store, [0, 3, 1, 4, 2]);
+    expect(celebrate).not.toHaveBeenCalled();
+  });
+
+  it('does not replay the last event when the page mounts again', () => {
+    const { store, unmount } = renderGame(<GamePage />);
+    playMoves(store, [0, 3, 1, 4, 2]);
+    unmount();
+    renderGame(<GamePage />, store);
+    expect(celebrate).toHaveBeenCalledOnce();
+  });
+
+  it('plays sounds only when sound is switched on', () => {
+    const { store } = renderGame(<GamePage />);
+    playMoves(store, [4]);
+    expect(playSound).not.toHaveBeenCalled();
+
+    act(() => {
+      usePreferences.getState().setSound(true);
+    });
+    playMoves(store, [0, 0]);
+    expect(vi.mocked(playSound).mock.calls).toEqual([['move-o'], ['invalid']]);
   });
 });
 
