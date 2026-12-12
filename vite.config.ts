@@ -35,6 +35,7 @@ export default defineConfig(({ mode }) => ({
         'src/**/*.test.{ts,tsx}',
         'src/**/*.stories.tsx',
         'src/test/**',
+        'src/features/*/test/**',
         'src/app/main.tsx',
       ],
       reporter: ['text', 'html', 'lcov', 'json-summary'],

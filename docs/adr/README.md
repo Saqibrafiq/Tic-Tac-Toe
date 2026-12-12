@@ -14,3 +14,5 @@ New ADR: copy [`template.md`](template.md) to `NNNN-short-title.md`.
 | [0004](0004-pure-domain-engine.md)                     | Pure game rules, separate from the UI   | Accepted |
 | [0005](0005-tailwind-v4-and-owned-radix-components.md) | Tailwind v4 and owned Radix components  | Accepted |
 | [0006](0006-design-tokens.md)                          | Design tokens as the only visual values | Accepted |
+| [0007](0007-zustand-store-over-the-engine.md)          | Zustand store as a thin engine adapter  | Accepted |
+| [0008](0008-bundle-budgets.md)                         | Separate initial and lazy JS budgets    | Accepted |

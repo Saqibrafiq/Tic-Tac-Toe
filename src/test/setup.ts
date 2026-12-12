@@ -3,6 +3,8 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach, beforeEach } from 'vitest';
 
+import { initI18n } from '@/app/i18n/i18n';
+
 import { installMatchMedia } from './matchMedia';
 
 /*
@@ -31,9 +33,25 @@ if (hasDom) {
     setPointerCapture: () => undefined,
     releasePointerCapture: () => undefined,
     scrollIntoView: () => undefined,
+    // Web Animations API (used by motion/react-mini): an animation that finishes at once.
+    animate: () => ({
+      finished: Promise.resolve(),
+      playState: 'finished',
+      currentTime: 0,
+      playbackRate: 1,
+      startTime: null,
+      effect: null,
+      onfinish: null,
+      cancel: () => undefined,
+      commitStyles: () => undefined,
+      finish: () => undefined,
+      pause: () => undefined,
+      play: () => undefined,
+    }),
   });
 
   installMatchMedia();
+  await initI18n();
 
   beforeEach(() => {
     installMatchMedia();

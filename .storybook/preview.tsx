@@ -3,6 +3,11 @@ import '../src/app/styles/globals.css';
 import addonA11y from '@storybook/addon-a11y';
 import addonDocs from '@storybook/addon-docs';
 import { definePreview } from '@storybook/react-vite';
+import { domMax, LazyMotion, MotionConfig } from 'motion/react';
+
+import { initI18n } from '../src/app/i18n/i18n';
+
+await initI18n();
 
 const THEMES = ['light', 'dark'] as const;
 type StoryTheme = (typeof THEMES)[number];
@@ -27,7 +32,13 @@ export default definePreview({
       const dark = globals['theme'] === 'dark';
       document.documentElement.classList.toggle('dark', dark);
       document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
-      return <Story />;
+      return (
+        <LazyMotion features={domMax} strict>
+          <MotionConfig reducedMotion="user">
+            <Story />
+          </MotionConfig>
+        </LazyMotion>
+      );
     },
   ],
   parameters: {
