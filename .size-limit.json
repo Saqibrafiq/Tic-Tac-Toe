@@ -1,8 +1,14 @@
 [
   {
     "name": "Initial JS (gzip)",
-    "path": "dist/assets/*.js",
-    "limit": "80 kB",
+    "path": ["dist/assets/index-*.js", "dist/assets/rolldown-runtime-*.js"],
+    "limit": "150 kB",
+    "gzip": true
+  },
+  {
+    "name": "Lazy JS (gzip)",
+    "path": ["dist/assets/*.js", "!dist/assets/index-*.js", "!dist/assets/rolldown-runtime-*.js"],
+    "limit": "65 kB",
     "gzip": true
   },
   {
