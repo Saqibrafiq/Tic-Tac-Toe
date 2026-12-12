@@ -1,6 +1,6 @@
 import { type Remote, wrap } from 'comlink';
 
-import type { AiRequest } from '@/domain/ai';
+import type { AiRequest, TreeRequest } from '@/domain/ai';
 
 import type { AiService } from './aiService';
 
@@ -24,7 +24,9 @@ export function createAiWorkerClient() {
   }
 
   return {
-    chooseMove: (request: AiRequest) => connect().chooseMove(request),
+    // async, so a worker that fails to start becomes a rejected promise, not a throw.
+    chooseMove: async (request: AiRequest) => connect().chooseMove(request),
+    buildTree: async (request: TreeRequest) => connect().buildTree(request),
     /** Stops the worker; the next request starts a new one. */
     terminate: () => {
       worker?.terminate();
