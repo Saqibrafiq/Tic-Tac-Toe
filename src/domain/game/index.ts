@@ -6,4 +6,4 @@ export { createGame, jumpTo, replay } from './game';
 export { type GameAction, gameReducer } from './reducer';
 export { isCellIndex, playerForMove } from './rules';
 export { selectMoveHistory } from './selectors';
-export type { CellIndex, GameState, GameStatus, Line, Player } from './types';
+export type { Board, CellIndex, GameState, GameStatus, Line, Player } from './types';
