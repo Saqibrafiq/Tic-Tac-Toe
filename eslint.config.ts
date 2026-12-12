@@ -223,6 +223,12 @@ export default defineConfig(
     },
   },
 
+  // End-to-end tests (Playwright): Node plus page callbacks
+  {
+    files: ['e2e/**/*.ts'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
+
   // Tests and stories
   {
     files: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/**/*.stories.tsx'],

@@ -30,7 +30,11 @@
     "prepare": "husky",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "og-image": "node scripts/og-image.ts"
+    "og-image": "node scripts/og-image.ts",
+    "e2e": "playwright test",
+    "e2e:ui": "playwright test --ui",
+    "e2e:update-snapshots": "sh scripts/update-snapshots.sh",
+    "lighthouse": "lhci autorun && lhci autorun --config=lighthouserc.mobile.json"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
@@ -57,11 +61,14 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@babel/core": "^8.1.5",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@commitlint/types": "^21.3.0",
     "@eslint/js": "^10.0.1",
+    "@lhci/cli": "^0.17.0",
+    "@playwright/test": "1.66.0",
     "@rolldown/plugin-babel": "^0.3.2",
     "@size-limit/file": "^14.3.0",
     "@storybook/addon-a11y": "^11.0.3",
@@ -98,7 +105,7 @@
     "jsdom": "^31.0.1",
     "knip": "^6.53.0",
     "lint-staged": "^17.7.0",
-    "playwright": "1.65.2",
+    "playwright": "1.66.0",
     "prettier": "^3.10.2",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "size-limit": "^14.3.0",

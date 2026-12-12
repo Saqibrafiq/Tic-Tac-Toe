@@ -17,7 +17,8 @@ search-tree view, and an accessible, animated UI on a custom design system.
 
 React 19 with the React Compiler · TypeScript (strict) · Vite · Tailwind CSS v4
 with design tokens · Radix UI + CVA (owned components) · Storybook with
-interaction and axe tests · Vitest + Testing Library · fast-check · ESLint with
+interaction and axe tests · Vitest + Testing Library · fast-check · Playwright with
+axe and visual snapshots · Lighthouse CI · CodeQL · ESLint with
 enforced architecture boundaries · Prettier · Husky, lint-staged and commitlint ·
 knip · size-limit · GitHub Actions · Renovate.
 

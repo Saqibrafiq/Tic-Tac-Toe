@@ -21,3 +21,4 @@ New ADR: copy [`template.md`](template.md) to `NNNN-short-title.md`.
 | [0011](0011-tanstack-router.md)                        | TanStack Router with lazy, code-defined routes | Accepted |
 | [0012](0012-i18n.md)                                   | i18next with typed keys and lazy locales       | Accepted |
 | [0013](0013-pwa-strategy.md)                           | PWA: precache everything, update on request    | Accepted |
+| [0014](0014-end-to-end-and-quality-gates.md)           | End-to-end tests and quality gates             | Accepted |
