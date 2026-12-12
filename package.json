@@ -29,7 +29,8 @@
     "size": "size-limit",
     "prepare": "husky",
     "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build"
+    "build-storybook": "storybook build",
+    "og-image": "node scripts/og-image.ts"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",

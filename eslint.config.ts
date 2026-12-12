@@ -88,7 +88,13 @@ export default defineConfig(
 
   // Node-side config files
   {
-    files: ['*.config.ts', '.size-limit.ts', 'types/**/*.d.ts', '.storybook/*.{ts,tsx}'],
+    files: [
+      '*.config.ts',
+      '.size-limit.ts',
+      'types/**/*.d.ts',
+      '.storybook/*.{ts,tsx}',
+      'scripts/*.ts',
+    ],
     languageOptions: { globals: globals.node },
     rules: { 'no-restricted-syntax': 'off' },
   },
