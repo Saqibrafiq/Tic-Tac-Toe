@@ -27,15 +27,22 @@ export function CardHeader({ className, ...props }: ComponentProps<'div'>) {
   );
 }
 
-export function CardTitle({ className, children, ...props }: ComponentProps<'h3'>) {
+/** The card's heading: h3 by default; pass `level` to fit the page's heading outline. */
+export function CardTitle({
+  className,
+  children,
+  level = 3,
+  ...props
+}: ComponentProps<'h3'> & { level?: 2 | 3 | 4 }) {
+  const Heading = `h${String(level)}` as 'h2' | 'h3' | 'h4';
   return (
-    <h3
+    <Heading
       data-slot="card-title"
       className={cn('text-lg font-semibold tracking-tight', className)}
       {...props}
     >
       {children}
-    </h3>
+    </Heading>
   );
 }
 

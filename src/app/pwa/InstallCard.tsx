@@ -19,7 +19,7 @@ export function InstallCard({ prompt = getInstallPrompt() }: { prompt?: InstallP
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t('settings.install.title')}</CardTitle>
+        <CardTitle level={2}>{t('settings.install.title')}</CardTitle>
         <CardDescription>
           {installed ? t('settings.install.installed') : t('settings.install.description')}
         </CardDescription>

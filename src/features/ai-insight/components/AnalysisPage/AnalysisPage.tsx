@@ -1,9 +1,11 @@
 import { Eraser, Undo2 } from 'lucide-react';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { type Player, PLAYERS, replay } from '@/domain/game';
 import { Button } from '@/shared/ui/Button/Button';
 import { SegmentedControl } from '@/shared/ui/SegmentedControl/SegmentedControl';
+import { VisuallyHidden } from '@/shared/ui/VisuallyHidden/VisuallyHidden';
 
 import type { InsightPosition } from '../../hooks/useSearchTree';
 import { AnalysisBoard } from '../AnalysisBoard/AnalysisBoard';
@@ -18,6 +20,7 @@ export interface AnalysisPageProps {
 /** Set up any position by playing both sides, and see how the computer searches it. */
 export function AnalysisPage({ position, onPositionChange }: AnalysisPageProps) {
   const { t } = useTranslation();
+  const boardHeadingId = useId();
   const { moves, firstPlayer } = position;
   const game = replay(moves, firstPlayer);
   const { status } = game;
@@ -41,7 +44,10 @@ export function AnalysisPage({ position, onPositionChange }: AnalysisPageProps) 
         <p className="text-sm text-muted">{t('analysis.description')}</p>
       </header>
       <div className="grid items-start gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
-        <section aria-label={t('analysis.board')} className="flex flex-col gap-4">
+        <section aria-labelledby={boardHeadingId} className="flex flex-col gap-4">
+          <VisuallyHidden asChild>
+            <h2 id={boardHeadingId}>{t('analysis.board')}</h2>
+          </VisuallyHidden>
           <p className="text-sm font-medium" aria-live="polite">
             {statusText()}
           </p>

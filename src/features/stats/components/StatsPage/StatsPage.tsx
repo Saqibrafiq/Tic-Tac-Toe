@@ -59,7 +59,7 @@ export function StatsPage({ aiGames, localResults, onReset, emptyAction }: Stats
         <>
           <Card>
             <CardHeader>
-              <CardTitle>{t('stats.vsComputer')}</CardTitle>
+              <CardTitle level={2}>{t('stats.vsComputer')}</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               <StatTiles
@@ -87,7 +87,7 @@ export function StatsPage({ aiGames, localResults, onReset, emptyAction }: Stats
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle>{t('stats.twoPlayers')}</CardTitle>
+              <CardTitle level={2}>{t('stats.twoPlayers')}</CardTitle>
             </CardHeader>
             <CardContent>
               <StatTiles

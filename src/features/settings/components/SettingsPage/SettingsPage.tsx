@@ -44,7 +44,7 @@ export function SettingsPage({ gameSettings, install }: SettingsPageProps) {
 
       <Card>
         <CardHeader>
-          <CardTitle>{t('settings.appearance')}</CardTitle>
+          <CardTitle level={2}>{t('settings.appearance')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-5">
           <SettingRow label={t('settings.theme')}>
