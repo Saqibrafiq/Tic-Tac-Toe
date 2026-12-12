@@ -10,7 +10,7 @@ export function encodeMoves(moves: readonly number[]) {
   return moves.join('');
 }
 
-export const EMPTY_POSITION: InsightPosition = { moves: [], firstPlayer: 'X' };
+const EMPTY_POSITION: InsightPosition = { moves: [], firstPlayer: 'X' };
 
 /** Parses URL values into a legal position; anything invalid gives the empty board. */
 export function decodePosition(moves: unknown, first: unknown): InsightPosition {
