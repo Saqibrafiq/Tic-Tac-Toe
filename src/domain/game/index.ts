@@ -4,6 +4,6 @@ export { CELL_INDICES, DEFAULT_FIRST_PLAYER, PLAYERS } from './constants';
 export { InvalidMoveError, type InvalidMoveReason } from './errors';
 export { createGame, jumpTo, replay } from './game';
 export { type GameAction, gameReducer } from './reducer';
-export { isCellIndex } from './rules';
-export { selectCanRedo, selectCanUndo, selectMoveHistory } from './selectors';
+export { isCellIndex, playerForMove } from './rules';
+export { selectMoveHistory } from './selectors';
 export type { CellIndex, GameState, GameStatus, Line, Player } from './types';

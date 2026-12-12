@@ -10,6 +10,7 @@ import { DURATION, EASE_OUT_EXPO, STAGGER } from '@/shared/lib/motion';
 
 import { playerName, positionName } from '../../lib/announcement';
 import { nextCell } from '../../lib/gridNavigation';
+import { selectIsAiTurn } from '../../store/gameStore';
 import { useGameStore } from '../../store/useGameStore';
 import { Mark } from '../Mark/Mark';
 import { WinningLine } from '../WinningLine/WinningLine';
@@ -49,7 +50,9 @@ export function Board({ className }: { className?: string }) {
   }, [eventId, lastEvent, reduceMotion, animate, scope]);
 
   const winningLine = status.kind === 'won' ? status.line : null;
-  const turn = status.kind === 'in-progress' ? status.turn : null;
+  const aiTurn = useGameStore(selectIsAiTurn);
+  // No one can play when the game is over or while the computer is choosing.
+  const turn = status.kind === 'in-progress' && !aiTurn ? status.turn : null;
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const target = nextCell(active, event.key, event.ctrlKey || event.metaKey);

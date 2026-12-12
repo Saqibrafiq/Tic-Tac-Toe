@@ -17,8 +17,9 @@ export function Announcer() {
   const game = useGameStore((state) => state.game);
   const lastEvent = useGameStore((state) => state.lastEvent);
   const eventId = useGameStore((state) => state.eventId);
+  const mode = useGameStore((state) => state.mode);
 
-  const message = lastEvent ? announcementFor(t, lastEvent, game) : '';
+  const message = lastEvent ? announcementFor(t, lastEvent, game, mode) : '';
   const marker = eventId % 2 === 1 ? REPEAT_MARKER : '';
 
   return (

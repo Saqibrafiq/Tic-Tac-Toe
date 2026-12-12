@@ -3,11 +3,13 @@ import { useTranslation } from 'react-i18next';
 
 import { VisuallyHidden } from '@/shared/ui/VisuallyHidden/VisuallyHidden';
 
+import { useAiOpponent } from '../../hooks/useAiOpponent';
 import { useCelebration } from '../../hooks/useCelebration';
 import { useGameShortcuts } from '../../hooks/useGameShortcuts';
 import { Announcer } from '../Announcer/Announcer';
 import { Board } from '../Board/Board';
 import { GameControls } from '../GameControls/GameControls';
+import { GameSetup } from '../GameSetup/GameSetup';
 import { Mark } from '../Mark/Mark';
 import { MoveHistory } from '../MoveHistory/MoveHistory';
 import { Scoreboard } from '../Scoreboard/Scoreboard';
@@ -19,6 +21,7 @@ export function GamePage() {
   const headingId = useId();
   useGameShortcuts();
   useCelebration();
+  useAiOpponent();
 
   return (
     <main className="mx-auto grid min-h-dvh w-full max-w-5xl content-start gap-8 px-4 py-8 sm:px-6 lg:py-16">
@@ -45,6 +48,7 @@ export function GamePage() {
           <GameControls />
         </section>
         <aside className="flex flex-col gap-4">
+          <GameSetup />
           <Scoreboard />
           <MoveHistory />
         </aside>

@@ -1,19 +1,39 @@
 import { describe, expect, it } from 'vitest';
 
-import { createGame, replay } from '@/domain/game';
+import { createGame, jumpTo, replay } from '@/domain/game';
 import { memoryStorage } from '@/test/memoryStorage';
 
 import {
   createGameStore,
   GAME_STORAGE_KEY,
   MAX_STORED_RESULTS,
+  migratePersistedGame,
+  redoTarget,
   restorePersistedGame,
   resultOf,
+  selectCanRedo,
+  selectCanUndo,
+  selectIsAiTurn,
   selectScore,
+  undoTarget,
 } from './gameStore';
 
-function stored(state: unknown, version = 1) {
+function stored(state: unknown, version = 2) {
   return { [GAME_STORAGE_KEY]: JSON.stringify({ state, version }) };
+}
+
+/** A valid version 2 saved state, with overrides. */
+function saved(overrides: Record<string, unknown> = {}) {
+  return {
+    firstPlayer: 'X',
+    preferredFirstPlayer: 'X',
+    mode: 'local',
+    difficulty: 'medium',
+    moves: [],
+    cursor: 0,
+    results: { local: [], ai: [] },
+    ...overrides,
+  };
 }
 
 /** X wins on the top row: X 0, O 3, X 1, O 4, X 2. */
@@ -29,7 +49,7 @@ describe('createGameStore', () => {
   it('starts with an empty game, X first, and no results', () => {
     const state = createGameStore(memoryStorage()).getState();
     expect(state.game).toEqual(createGame('X'));
-    expect(state.results).toEqual([]);
+    expect(state.results).toEqual({ local: [], ai: [] });
     expect(state.lastEvent).toBeNull();
     expect(state.eventId).toBe(0);
   });
@@ -85,13 +105,13 @@ describe('createGameStore', () => {
     const store = createGameStore(memoryStorage());
     playAll(store, X_WINS);
     store.getState().restart();
-    expect(store.getState().results).toEqual(['X']);
+    expect(store.getState().results).toEqual({ local: ['X'], ai: [] });
     expect(store.getState().game.moves).toEqual([]);
     expect(store.getState().lastEvent).toEqual({ type: 'restart', firstPlayer: 'X' });
 
     store.getState().play(0);
     store.getState().restart();
-    expect(store.getState().results).toEqual(['X']);
+    expect(store.getState().results).toEqual({ local: ['X'], ai: [] });
   });
 
   it('applies a new first player immediately only when no move has been played', () => {
@@ -109,14 +129,116 @@ describe('createGameStore', () => {
   });
 
   it('caps stored results', () => {
-    const results = Array.from({ length: MAX_STORED_RESULTS }, () => 'draw');
-    const storage = memoryStorage(
-      stored({ firstPlayer: 'X', preferredFirstPlayer: 'X', moves: X_WINS, cursor: 5, results }),
+    const local = Array.from({ length: MAX_STORED_RESULTS }, () => 'draw');
+    const store = createGameStore(
+      memoryStorage(stored(saved({ moves: X_WINS, cursor: 5, results: { local, ai: [] } }))),
     );
-    const store = createGameStore(storage);
     store.getState().restart();
-    expect(store.getState().results).toHaveLength(MAX_STORED_RESULTS);
-    expect(store.getState().results.at(-1)).toBe('X');
+    expect(store.getState().results.local).toHaveLength(MAX_STORED_RESULTS);
+    expect(store.getState().results.local.at(-1)).toBe('X');
+  });
+});
+
+describe('playing against the computer', () => {
+  function aiStore(firstPlayer: 'X' | 'O' = 'X') {
+    const store = createGameStore(memoryStorage());
+    store.getState().setFirstPlayer(firstPlayer);
+    store.getState().setMode('ai');
+    return store;
+  }
+
+  it('switching mode starts a new game and archives a finished one under the old mode', () => {
+    const store = createGameStore(memoryStorage());
+    playAll(store, X_WINS);
+    store.getState().setMode('ai');
+    expect(store.getState().mode).toBe('ai');
+    expect(store.getState().game.moves).toEqual([]);
+    expect(store.getState().results).toEqual({ local: ['X'], ai: [] });
+
+    store.getState().setMode('ai');
+    expect(store.getState().eventId).toBe(6); // five moves + one restart; the repeat is ignored
+  });
+
+  it('ignores the person’s clicks while it is the computer’s turn', () => {
+    const store = aiStore();
+    store.getState().play(4);
+    expect(selectIsAiTurn(store.getState())).toBe(true);
+    store.getState().play(0);
+    expect(store.getState().game.moves).toEqual([4]);
+  });
+
+  it('applies the computer’s move only at the position it was asked about', () => {
+    const store = aiStore();
+    store.getState().play(4);
+    store.getState().playAi(0, 0); // stale: asked before the person moved
+    expect(store.getState().game.moves).toEqual([4]);
+
+    store.getState().playAi(0, 1);
+    expect(store.getState().game.moves).toEqual([4, 0]);
+    expect(store.getState().lastEvent).toEqual({ type: 'played', player: 'O', cell: 0 });
+
+    store.getState().playAi(8, 2); // not the computer's turn any more
+    expect(store.getState().game.moves).toEqual([4, 0]);
+  });
+
+  it('does not take computer moves in two-player mode', () => {
+    const store = createGameStore(memoryStorage());
+    store.getState().play(4);
+    store.getState().playAi(0, 1);
+    expect(store.getState().game.moves).toEqual([4]);
+  });
+
+  it('undoes and redoes whole rounds: the computer’s reply and the person’s move', () => {
+    const store = aiStore();
+    store.getState().play(4);
+    store.getState().playAi(0, 1);
+    store.getState().play(8);
+    store.getState().playAi(2, 3);
+
+    store.getState().undo();
+    expect(store.getState().game.cursor).toBe(2);
+    store.getState().undo();
+    expect(store.getState().game.cursor).toBe(0);
+    expect(selectCanUndo(store.getState())).toBe(false);
+
+    store.getState().redo();
+    expect(store.getState().game.cursor).toBe(2);
+    store.getState().redo();
+    expect(store.getState().game.cursor).toBe(4);
+    expect(selectCanRedo(store.getState())).toBe(false);
+  });
+
+  it('cannot undo the computer’s opening move', () => {
+    const store = aiStore('O');
+    expect(selectIsAiTurn(store.getState())).toBe(true);
+    store.getState().playAi(4, 0);
+    expect(selectCanUndo(store.getState())).toBe(false);
+  });
+
+  it('redoes to the end of a game the person won', () => {
+    // X 0, O 3, X 1, O 4, X 2 (X wins); undo goes back to X's turn at move 4.
+    const store = aiStore();
+    for (const [index, cell] of X_WINS.entries()) {
+      if (index % 2 === 0) store.getState().play(cell);
+      else store.getState().playAi(cell as 3 | 4, index);
+    }
+    expect(store.getState().game.status.kind).toBe('won');
+    store.getState().undo();
+    expect(store.getState().game.cursor).toBe(4);
+    expect(redoTarget(store.getState())).toBe(5);
+  });
+
+  it('keeps the difficulty', () => {
+    const store = aiStore();
+    store.getState().setDifficulty('unbeatable');
+    expect(store.getState().difficulty).toBe('unbeatable');
+  });
+
+  it('local mode undoes one move at a time', () => {
+    const state = { mode: 'local' as const, game: replay([0, 1, 2], 'X') };
+    expect(undoTarget(state)).toBe(2);
+    expect(redoTarget({ ...state, game: jumpTo(state.game, 1) })).toBe(2);
+    expect(redoTarget(state)).toBeNull();
   });
 });
 
@@ -130,73 +252,69 @@ describe('persistence', () => {
     const raw = storage.getItem(GAME_STORAGE_KEY);
     expect(raw).not.toBeNull();
     expect(JSON.parse(raw ?? '')).toEqual({
-      state: { firstPlayer: 'X', preferredFirstPlayer: 'X', moves: [0, 4], cursor: 1, results: [] },
-      version: 1,
+      state: saved({ moves: [0, 4], cursor: 1 }),
+      version: 2,
     });
   });
 
   it('restores a saved game by replaying its moves', () => {
     const storage = memoryStorage(
-      stored({
-        firstPlayer: 'O',
-        preferredFirstPlayer: 'O',
-        moves: [0, 4, 8],
-        cursor: 2,
-        results: ['X', 'draw'],
-      }),
+      stored(
+        saved({
+          firstPlayer: 'O',
+          preferredFirstPlayer: 'O',
+          mode: 'ai',
+          difficulty: 'easy',
+          moves: [0, 4, 8],
+          cursor: 2,
+          results: { local: ['X', 'draw'], ai: ['O'] },
+        }),
+      ),
     );
     const state = createGameStore(storage).getState();
     expect(state.game.board[0]).toBe('O');
     expect(state.game.board[4]).toBe('X');
     expect(state.game.board[8]).toBeNull();
     expect(state.game.moves).toEqual([0, 4, 8]);
-    expect(state.results).toEqual(['X', 'draw']);
+    expect(state.mode).toBe('ai');
+    expect(state.difficulty).toBe('easy');
+    expect(state.results).toEqual({ local: ['X', 'draw'], ai: ['O'] });
+  });
+
+  it('migrates version 1 data to the two-player score', () => {
+    const v1 = {
+      firstPlayer: 'X',
+      preferredFirstPlayer: 'X',
+      moves: [4],
+      cursor: 1,
+      results: ['X'],
+    };
+    const state = createGameStore(memoryStorage(stored(v1, 1))).getState();
+    expect(state.game.moves).toEqual([4]);
+    expect(state.mode).toBe('local');
+    expect(state.difficulty).toBe('medium');
+    expect(state.results).toEqual({ local: ['X'], ai: [] });
+    expect(migratePersistedGame('junk', 1)).toBe('junk');
   });
 
   it.each([
     ['not an object', 'nonsense'],
-    [
-      'an unknown player',
-      { firstPlayer: 'Z', preferredFirstPlayer: 'X', moves: [], cursor: 0, results: [] },
-    ],
-    [
-      'an off-board cell',
-      { firstPlayer: 'X', preferredFirstPlayer: 'X', moves: [9], cursor: 1, results: [] },
-    ],
-    [
-      'a cursor past the moves',
-      { firstPlayer: 'X', preferredFirstPlayer: 'X', moves: [0], cursor: 2, results: [] },
-    ],
-    [
-      'a repeated cell',
-      { firstPlayer: 'X', preferredFirstPlayer: 'X', moves: [0, 0], cursor: 2, results: [] },
-    ],
-    [
-      'moves after a win',
-      {
-        firstPlayer: 'X',
-        preferredFirstPlayer: 'X',
-        moves: [...X_WINS, 5],
-        cursor: 6,
-        results: [],
-      },
-    ],
+    ['an unknown player', saved({ firstPlayer: 'Z' })],
+    ['an unknown mode', saved({ mode: 'online' })],
+    ['an off-board cell', saved({ moves: [9], cursor: 1 })],
+    ['a cursor past the moves', saved({ moves: [0], cursor: 2 })],
+    ['a repeated cell', saved({ moves: [0, 0], cursor: 2 })],
+    ['moves after a win', saved({ moves: [...X_WINS, 5], cursor: 6 })],
   ])('falls back to a new game when storage holds %s', (_label, state) => {
     const store = createGameStore(memoryStorage(stored(state)));
     expect(store.getState().game).toEqual(createGame('X'));
-    expect(store.getState().results).toEqual([]);
+    expect(store.getState().results).toEqual({ local: [], ai: [] });
   });
 
   it('restores a finished game', () => {
-    expect(
-      restorePersistedGame({
-        firstPlayer: 'X',
-        preferredFirstPlayer: 'X',
-        moves: DRAW,
-        cursor: 9,
-        results: [],
-      }),
-    ).toMatchObject({ game: { status: { kind: 'draw' } } });
+    expect(restorePersistedGame(saved({ moves: DRAW, cursor: 9 }))).toMatchObject({
+      game: { status: { kind: 'draw' } },
+    });
   });
 });
 
@@ -207,12 +325,17 @@ describe('resultOf and selectScore', () => {
     expect(resultOf(createGame('X').status)).toBeNull();
   });
 
-  it('counts archived results and the current finished game', () => {
-    expect(selectScore({ game: replay(X_WINS, 'X'), results: ['O', 'draw', 'X'] })).toEqual({
+  it('counts the current mode’s results and the current finished game', () => {
+    const results = { local: ['O', 'draw', 'X'] as const, ai: ['O'] as const };
+    expect(selectScore({ game: replay(X_WINS, 'X'), mode: 'local', results })).toEqual({
       X: 2,
       O: 1,
       draw: 1,
     });
-    expect(selectScore({ game: createGame('X'), results: [] })).toEqual({ X: 0, O: 0, draw: 0 });
+    expect(selectScore({ game: createGame('X'), mode: 'ai', results })).toEqual({
+      X: 0,
+      O: 1,
+      draw: 0,
+    });
   });
 });

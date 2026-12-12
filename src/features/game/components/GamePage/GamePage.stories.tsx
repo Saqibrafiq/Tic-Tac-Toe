@@ -20,3 +20,13 @@ export const FullGame = meta.story({
     await expect(canvas.getByRole('status')).toHaveTextContent('X wins.');
   },
 });
+
+export const VsComputer = meta.story({
+  decorators: [withGame({ mode: 'ai', frameClassName: 'w-full' })],
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'top left, empty' }));
+    // The computer (main-thread fallback in Storybook) replies after its thinking delay.
+    await expect(await canvas.findByText('Your move', {}, { timeout: 3000 })).toBeVisible();
+    await expect(canvas.getByRole('status')).toHaveTextContent(/Computer played/);
+  },
+});

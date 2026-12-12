@@ -37,6 +37,8 @@ export default defineConfig(({ mode }) => ({
         'src/test/**',
         'src/features/*/test/**',
         'src/app/main.tsx',
+        // One-line entry that only calls Comlink's expose(); its service is unit-tested.
+        'src/workers/*.worker.ts',
       ],
       reporter: ['text', 'html', 'lcov', 'json-summary'],
       thresholds: {

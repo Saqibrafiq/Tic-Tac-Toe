@@ -68,6 +68,24 @@ describe('GamePage', () => {
     expect(store.getState().game.moves).toEqual([0]);
   });
 
+  it('does not celebrate the computer’s win', () => {
+    const { store } = renderGame(<GamePage />);
+    act(() => {
+      store.getState().setMode('ai');
+      store.getState().setFirstPlayer('O');
+    });
+    // O (computer) 0, X 3, O 1, X 4, O 2: the computer completes the top row.
+    act(() => {
+      store.getState().playAi(0, 0);
+      store.getState().play(3);
+      store.getState().playAi(1, 2);
+      store.getState().play(4);
+      store.getState().playAi(2, 4);
+    });
+    expect(store.getState().game.status).toMatchObject({ kind: 'won', winner: 'O' });
+    expect(celebrate).not.toHaveBeenCalled();
+  });
+
   it('celebrates a winning move but not a restored or revisited win', () => {
     const { store } = renderGame(<GamePage />);
     playMoves(store, [0, 3, 1, 4, 2]);
