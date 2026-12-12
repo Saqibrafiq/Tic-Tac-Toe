@@ -98,3 +98,33 @@ describe('GamePage', () => {
     expect(celebrate).toHaveBeenCalledOnce();
   });
 });
+
+describe('GamePage with AI Insight', () => {
+  it('has no Insight toggle unless the app provides the panel', () => {
+    renderGame(<GamePage />);
+    expect(screen.queryByRole('button', { name: 'Show AI Insight' })).not.toBeInTheDocument();
+  });
+
+  it('shows the panel for the current position on demand', async () => {
+    const renderInsight = vi.fn((position: { moves: readonly number[] }) => (
+      <p>Insight for {position.moves.join(',') || 'start'}</p>
+    ));
+    const { store, user } = renderGame(<GamePage renderInsight={renderInsight} />);
+    playMoves(store, [4, 0]);
+    act(() => {
+      store.getState().undo();
+    });
+
+    const toggle = screen.getByRole('button', { name: 'Show AI Insight' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(renderInsight).not.toHaveBeenCalled();
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Insight for 4')).toBeInTheDocument();
+    expect(renderInsight).toHaveBeenLastCalledWith({ moves: [4], firstPlayer: 'X' });
+
+    await user.click(screen.getByRole('button', { name: 'Hide AI Insight' }));
+    expect(screen.queryByText('Insight for 4')).not.toBeInTheDocument();
+  });
+});

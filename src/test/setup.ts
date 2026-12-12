@@ -15,6 +15,44 @@ import { installMatchMedia } from './matchMedia';
 const hasDom = typeof window !== 'undefined';
 
 if (hasDom) {
+  /** A Web Animations API animation that is already finished. */
+  class AnimationStub {
+    finished = Promise.resolve(this);
+    ready = Promise.resolve(this);
+    playState = 'finished';
+    currentTime = 0;
+    startTime: number | null = null;
+    playbackRate = 1;
+    effect = null;
+    onfinish = null;
+    oncancel = null;
+    cancel() {
+      // Nothing is running.
+    }
+    commitStyles() {
+      // Styles are not computed in jsdom.
+    }
+    finish() {
+      // Already finished.
+    }
+    pause() {
+      // Already finished.
+    }
+    play() {
+      // Already finished.
+    }
+    updatePlaybackRate() {
+      // Already finished.
+    }
+  }
+
+  class KeyframeEffectStub {
+    readonly target: Element | null;
+    constructor(target: Element | null) {
+      this.target = target;
+    }
+  }
+
   class ResizeObserverStub {
     observe() {
       // Layout never changes in jsdom.
@@ -33,22 +71,10 @@ if (hasDom) {
     setPointerCapture: () => undefined,
     releasePointerCapture: () => undefined,
     scrollIntoView: () => undefined,
-    // Web Animations API (used by motion/react-mini): an animation that finishes at once.
-    animate: () => ({
-      finished: Promise.resolve(),
-      playState: 'finished',
-      currentTime: 0,
-      playbackRate: 1,
-      startTime: null,
-      effect: null,
-      onfinish: null,
-      cancel: () => undefined,
-      commitStyles: () => undefined,
-      finish: () => undefined,
-      pause: () => undefined,
-      play: () => undefined,
-    }),
+    // Web Animations API (used by Motion): an animation that finishes at once.
+    animate: () => new AnimationStub(),
   });
+  Object.assign(globalThis, { Animation: AnimationStub, KeyframeEffect: KeyframeEffectStub });
 
   installMatchMedia();
   await initI18n();
