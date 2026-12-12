@@ -19,7 +19,7 @@ describe('GamePage', () => {
 
   it('renders the title, board, controls, score and history', () => {
     renderGame(<GamePage />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Tic-Tac-Toe Lab' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Play' })).toBeInTheDocument();
     expect(screen.getByRole('grid', { name: 'Game board' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Game controls' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Score' })).toBeInTheDocument();

@@ -15,7 +15,6 @@ import { Announcer } from '../Announcer/Announcer';
 import { Board } from '../Board/Board';
 import { GameControls } from '../GameControls/GameControls';
 import { GameSetup } from '../GameSetup/GameSetup';
-import { Mark } from '../Mark/Mark';
 import { MoveHistory } from '../MoveHistory/MoveHistory';
 import { Scoreboard } from '../Scoreboard/Scoreboard';
 import { StatusBar } from '../StatusBar/StatusBar';
@@ -26,7 +25,6 @@ export interface InsightPosition {
   readonly firstPlayer: Player;
 }
 
-/** The local two-player game: board, status, controls, score and move history. */
 export interface GamePageProps {
   /**
    * Renders the AI Insight panel for a position. Supplied by the app, because features may not
@@ -35,6 +33,7 @@ export interface GamePageProps {
   renderInsight?: (position: InsightPosition) => ReactNode;
 }
 
+/** The game: board, status, controls, setup, score and move history. */
 export function GamePage({ renderInsight }: GamePageProps) {
   const { t } = useTranslation();
   const headingId = useId();
@@ -47,17 +46,12 @@ export function GamePage({ renderInsight }: GamePageProps) {
   useAiOpponent();
 
   return (
-    <main className="mx-auto grid min-h-dvh w-full max-w-5xl content-start gap-8 px-4 py-8 sm:px-6 lg:py-16">
-      <header className="flex items-center gap-3">
-        <span className="flex size-10 shrink-0">
-          <Mark player="X" animate={false} />
-          <Mark player="O" animate={false} />
-        </span>
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t('app.title')}</h1>
-          <p className="text-sm text-muted">{t('app.tagline')}</p>
-        </div>
-      </header>
+    <div className="grid content-start gap-8">
+      <title>{t('app.pageTitle', { page: t('play.title') })}</title>
+      {/* The board speaks for itself; the heading is for screen-reader navigation. */}
+      <VisuallyHidden asChild>
+        <h1>{t('play.title')}</h1>
+      </VisuallyHidden>
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <section
           aria-labelledby={headingId}
@@ -100,6 +94,6 @@ export function GamePage({ renderInsight }: GamePageProps) {
         </section>
       )}
       <Announcer />
-    </main>
+    </div>
   );
 }
