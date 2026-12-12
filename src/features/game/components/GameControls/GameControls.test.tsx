@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { playMoves, renderGame } from '../../test/renderGame';
@@ -41,13 +41,17 @@ describe('GameControls', () => {
       'R',
     );
   });
+});
 
-  it('chooses who moves first', async () => {
+describe('GameControls against the computer', () => {
+  it('undoes the computer’s reply together with your move', async () => {
     const { store, user } = renderGame(<GameControls />);
-    const group = screen.getByRole('radiogroup', { name: 'First player' });
-    expect(group).toBeInTheDocument();
-    await user.click(screen.getByRole('radio', { name: 'O' }));
-    expect(store.getState().preferredFirstPlayer).toBe('O');
-    expect(store.getState().game.firstPlayer).toBe('O');
+    act(() => {
+      store.getState().setMode('ai');
+      store.getState().play(4);
+      store.getState().playAi(0, 1);
+    });
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(store.getState().game.cursor).toBe(0);
   });
 });

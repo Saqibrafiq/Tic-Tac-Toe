@@ -4,8 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { PLAYERS } from '@/domain/game';
 import { cn } from '@/shared/lib/cn';
 import { SPRING } from '@/shared/lib/motion';
+import { Spinner } from '@/shared/ui/Spinner/Spinner';
 
-import { playerName } from '../../lib/announcement';
+import { statusText } from '../../lib/announcement';
+import { selectIsAiTurn } from '../../store/gameStore';
 import { useGameStore } from '../../store/useGameStore';
 import { Mark } from '../Mark/Mark';
 
@@ -16,22 +18,13 @@ import { Mark } from '../Mark/Mark';
 export function StatusBar({ className }: { className?: string }) {
   const { t } = useTranslation();
   const status = useGameStore((state) => state.game.status);
+  const mode = useGameStore((state) => state.mode);
+  const thinking = useGameStore(selectIsAiTurn);
 
   const highlighted =
     status.kind === 'in-progress' ? status.turn : status.kind === 'won' ? status.winner : null;
 
-  let text: string;
-  switch (status.kind) {
-    case 'in-progress':
-      text = t('game.status.turn', { player: playerName(t, status.turn) });
-      break;
-    case 'won':
-      text = t('game.status.won', { player: playerName(t, status.winner) });
-      break;
-    case 'draw':
-      text = t('game.status.draw');
-      break;
-  }
+  const text = statusText(t, status, mode);
 
   return (
     <div className={cn('flex items-center justify-between gap-4', className)}>
@@ -50,7 +43,12 @@ export function StatusBar({ className }: { className?: string }) {
           </div>
         ))}
       </div>
-      <p className="text-lg font-semibold tracking-tight" data-testid="status-text">
+      <p
+        className="flex items-center gap-2 text-lg font-semibold tracking-tight"
+        data-testid="status-text"
+        aria-busy={thinking || undefined}
+      >
+        {thinking && <Spinner decorative size="sm" />}
         {text}
       </p>
     </div>

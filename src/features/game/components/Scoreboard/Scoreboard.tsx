@@ -8,22 +8,27 @@ import { playerName } from '../../lib/announcement';
 import { selectScore } from '../../store/gameStore';
 import { useGameStore } from '../../store/useGameStore';
 
-/** Wins per player and draws across this browser's games. */
+/** Wins per player and draws in the current mode, across this browser's games. */
 export function Scoreboard({ className }: { className?: string }) {
   const { t } = useTranslation();
   const score = useGameStore(useShallow(selectScore));
+  const vsComputer = useGameStore((state) => state.mode === 'ai');
 
   const entries = [
     {
       id: 'X',
-      label: t('game.score.wins', { player: playerName(t, 'X') }),
+      label: vsComputer
+        ? t('game.score.yourWins')
+        : t('game.score.wins', { player: playerName(t, 'X') }),
       value: score.X,
       tone: 'text-player-x',
     },
     { id: 'draw', label: t('game.score.draws'), value: score.draw, tone: 'text-text' },
     {
       id: 'O',
-      label: t('game.score.wins', { player: playerName(t, 'O') }),
+      label: vsComputer
+        ? t('game.score.computerWins')
+        : t('game.score.wins', { player: playerName(t, 'O') }),
       value: score.O,
       tone: 'text-player-o',
     },
