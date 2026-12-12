@@ -40,7 +40,8 @@ const pwa = VitePWA({
     ],
   },
   workbox: {
-    globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,webmanifest}'],
+    // The plugin adds the web manifest itself; listing it here too would precache it twice.
+    globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
     navigateFallback: '/index.html',
     cleanupOutdatedCaches: true,
   },
