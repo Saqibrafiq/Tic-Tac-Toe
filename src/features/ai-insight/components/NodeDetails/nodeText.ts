@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 
 import type { SearchTreeNode } from '@/domain/ai';
+import type { CellIndex } from '@/domain/game';
 
 import { describeOutcome } from '../../lib/outcome';
 
@@ -16,12 +17,17 @@ const POSITION_KEYS = [
   'game.cell.8',
 ] as const;
 
+/** "top left", "center", … */
+export function positionText(t: TFunction, cell: CellIndex) {
+  return t(POSITION_KEYS[cell]);
+}
+
 /** "X plays center", or "Current position" for the root. */
 export function moveText(t: TFunction, node: SearchTreeNode) {
   if (node.move === null || node.mover === null) return t('insight.root');
   return t('insight.move', {
     player: t(`player.${node.mover}`),
-    position: t(POSITION_KEYS[node.move]),
+    position: positionText(t, node.move),
   });
 }
 
