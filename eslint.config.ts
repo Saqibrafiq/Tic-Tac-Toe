@@ -115,7 +115,10 @@ export default defineConfig(
       'boundaries/elements': ELEMENTS,
       // Storybook config sits outside the layers; stories import its typed preview.
       'boundaries/ignore': ['.storybook/**'],
-      'boundaries/files': [{ pattern: 'src/**/*.test.{ts,tsx}', category: 'test' }],
+      // Test files, and a feature's own test helpers (src/features/<name>/test), may use test utils.
+      'boundaries/files': [
+        { pattern: ['src/**/*.test.{ts,tsx}', 'src/features/*/test/**'], category: 'test' },
+      ],
     },
     rules: {
       'boundaries/no-unknown-files': 'error',
@@ -174,6 +177,25 @@ export default defineConfig(
                 { to: { element: { type: 'test' } } },
                 { to: { module: { origin: ['external', 'core'] } } },
               ],
+            },
+          ],
+        },
+      ],
+    },
+  },
+
+  // Outside the domain, use each domain module's public API (index.ts), not its internals.
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/domain/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^@/domain/[^/]+/.+',
+              message: 'Import from the domain module’s public API, e.g. "@/domain/game".',
             },
           ],
         },
