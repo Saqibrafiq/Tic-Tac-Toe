@@ -27,3 +27,10 @@ describe('Card', () => {
     expect(screen.getByTestId('card')).toHaveClass('bg-surface');
   });
 });
+
+describe('CardTitle level', () => {
+  it('renders the requested heading level', () => {
+    render(<CardTitle level={2}>Section</CardTitle>);
+    expect(screen.getByRole('heading', { level: 2, name: 'Section' })).toBeInTheDocument();
+  });
+});

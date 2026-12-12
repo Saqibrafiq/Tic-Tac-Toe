@@ -10,11 +10,9 @@ describe('celebrate', () => {
     document.documentElement.style.setProperty('--player-x', '#0e7490');
   });
 
-  it('fires confetti in the winner’s colour and respects reduced motion', async () => {
+  it('fires confetti in the winner’s colour', async () => {
     await celebrate('X');
-    expect(confetti).toHaveBeenCalledWith(
-      expect.objectContaining({ colors: ['#0e7490'], disableForReducedMotion: true }),
-    );
+    expect(confetti).toHaveBeenCalledWith(expect.objectContaining({ colors: ['#0e7490'] }));
   });
 
   it('falls back to the default colours when the token is missing', async () => {

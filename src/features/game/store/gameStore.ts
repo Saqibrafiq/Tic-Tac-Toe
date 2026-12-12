@@ -24,6 +24,17 @@ import {
 export type GameMode = 'local' | 'ai';
 export type GameResult = Player | 'draw';
 
+/** One finished game, kept for the score and the stats page. */
+export interface GameRecord {
+  readonly mode: GameMode;
+  readonly result: GameResult;
+  /**
+   * The computer's difficulty when the game ended; null in two-player games and for games
+   * saved before difficulties were recorded (storage version 2).
+   */
+  readonly difficulty: Difficulty | null;
+}
+
 export const GAME_MODES: readonly GameMode[] = ['local', 'ai'];
 /** Against the computer, the person always plays X and the computer O. */
 export const HUMAN_PLAYER: Player = 'X';
@@ -45,8 +56,8 @@ export interface GameStoreState {
   readonly difficulty: Difficulty;
   /** The first player for the next new game. */
   readonly preferredFirstPlayer: Player;
-  /** Finished games per mode, archived when a new game starts. */
-  readonly results: Readonly<Record<GameMode, readonly GameResult[]>>;
+  /** Finished games, oldest first, archived when a new game starts. */
+  readonly records: readonly GameRecord[];
   readonly lastEvent: GameEvent | null;
   /** Increments on every event so identical events still trigger effects. */
   readonly eventId: number;
@@ -67,6 +78,8 @@ export interface GameStoreState {
   setMode: (mode: GameMode) => void;
   /** Applies from the computer's next move. */
   setDifficulty: (difficulty: Difficulty) => void;
+  /** Forgets every finished game (the current game is kept). */
+  clearRecords: () => void;
 }
 
 export type GameStore = StoreApi<GameStoreState>;
@@ -74,7 +87,7 @@ export type GameStore = StoreApi<GameStoreState>;
 type ModeState = Pick<GameStoreState, 'game' | 'mode'>;
 
 export const GAME_STORAGE_KEY = 'tttlab-game';
-const STORAGE_VERSION = 2;
+const STORAGE_VERSION = 3;
 /** Keeps storage bounded; older results are dropped first. */
 export const MAX_STORED_RESULTS = 500;
 
@@ -87,8 +100,15 @@ function oneOf<T extends string>(values: readonly T[]) {
 }
 
 const playerSchema = oneOf(PLAYERS);
-const resultsSchema = z
-  .array(z.union([playerSchema, z.literal('draw')]))
+const resultSchema = z.union([playerSchema, z.literal('draw')]);
+const recordsSchema = z
+  .array(
+    z.object({
+      mode: oneOf(GAME_MODES),
+      result: resultSchema,
+      difficulty: z.nullable(oneOf(DIFFICULTIES)),
+    }),
+  )
   .check(z.maxLength(MAX_STORED_RESULTS));
 
 /** Shape of what is written to storage. Anything else is discarded on load. */
@@ -102,24 +122,45 @@ const persistedSchema = z
       .array(z.int().check(z.minimum(0), z.maximum(CELL_COUNT - 1)))
       .check(z.maxLength(CELL_COUNT)),
     cursor: z.int().check(z.minimum(0)),
-    results: z.object({ local: resultsSchema, ai: resultsSchema }),
+    records: recordsSchema,
   })
   .check(z.refine((data) => data.cursor <= data.moves.length, { error: 'cursor beyond moves' }));
 
 type PersistedGame = z.infer<typeof persistedSchema>;
 
-/** Version 1 had one list of results and no modes: keep it as the two-player score. */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function asArray(value: unknown): unknown[] {
+  return Array.isArray(value) ? value : [];
+}
+
+/**
+ * Upgrades older saves step by step. Version 1 had one list of results and no modes (kept as the
+ * two-player score); version 2 kept results per mode without the difficulty, which stays unknown.
+ * Anything malformed is left for the schema to reject.
+ */
 export function migratePersistedGame(persisted: unknown, version: number): unknown {
-  if (version === 1 && typeof persisted === 'object' && persisted !== null) {
-    const { results, ...rest } = persisted as Record<string, unknown>;
-    return {
+  if (!isRecord(persisted)) return persisted;
+  let data = persisted;
+  if (version <= 1) {
+    const { results, ...rest } = data;
+    data = {
       ...rest,
       mode: 'local',
       difficulty: DEFAULT_DIFFICULTY,
       results: { local: results, ai: [] },
     };
   }
-  return persisted;
+  if (version <= 2) {
+    const { results, ...rest } = data;
+    const byMode = isRecord(results) ? results : {};
+    const toRecords = (mode: GameMode) =>
+      asArray(byMode[mode]).map((result) => ({ mode, result, difficulty: null }));
+    data = { ...rest, records: [...toRecords('local'), ...toRecords('ai')] };
+  }
+  return data;
 }
 
 export function resultOf(status: GameStatus): GameResult | null {
@@ -206,7 +247,7 @@ export function createGameStore(storage: StateStorage = localStorage): GameStore
           mode: 'local',
           difficulty: DEFAULT_DIFFICULTY,
           preferredFirstPlayer: DEFAULT_FIRST_PLAYER,
-          results: { local: [], ai: [] },
+          records: [],
           lastEvent: null,
           eventId: 0,
 
@@ -233,13 +274,11 @@ export function createGameStore(storage: StateStorage = localStorage): GameStore
             dispatch({ type: 'jump', cursor }, { type: 'jump', cursor });
           },
           restart: () => {
-            const { game, mode, results, preferredFirstPlayer, eventId } = get();
-            const finished = resultOf(game.status);
+            const { records, preferredFirstPlayer, eventId } = get();
+            const finished = currentRecord(get());
             set({
               game: createGame(preferredFirstPlayer),
-              results: finished
-                ? { ...results, [mode]: [...results[mode], finished].slice(-MAX_STORED_RESULTS) }
-                : results,
+              records: finished ? [...records, finished].slice(-MAX_STORED_RESULTS) : records,
               lastEvent: { type: 'restart', firstPlayer: preferredFirstPlayer },
               eventId: eventId + 1,
             });
@@ -258,6 +297,9 @@ export function createGameStore(storage: StateStorage = localStorage): GameStore
           setDifficulty: (difficulty) => {
             set({ difficulty });
           },
+          clearRecords: () => {
+            set({ records: [] });
+          },
         };
       },
       {
@@ -271,7 +313,7 @@ export function createGameStore(storage: StateStorage = localStorage): GameStore
           difficulty: state.difficulty,
           moves: [...state.game.moves],
           cursor: state.game.cursor,
-          results: { local: [...state.results.local], ai: [...state.results.ai] },
+          records: [...state.records],
         }),
         migrate: migratePersistedGame,
         merge: (persisted, current) => ({ ...current, ...restorePersistedGame(persisted) }),
@@ -280,11 +322,30 @@ export function createGameStore(storage: StateStorage = localStorage): GameStore
   );
 }
 
+type RecordState = Pick<GameStoreState, 'game' | 'mode' | 'difficulty' | 'records'>;
+
+/** The current game as a record once it has ended, else null. */
+function currentRecord({
+  game,
+  mode,
+  difficulty,
+}: Omit<RecordState, 'records'>): GameRecord | null {
+  const result = resultOf(game.status);
+  if (!result) return null;
+  return { mode, result, difficulty: mode === 'ai' ? difficulty : null };
+}
+
+/** Every finished game, including the current one once it has ended. */
+export function selectRecords(state: RecordState): readonly GameRecord[] {
+  const current = currentRecord(state);
+  return current ? [...state.records, current] : state.records;
+}
+
 /** Wins per player and draws in the current mode, including the current game once it has ended. */
-export function selectScore(state: Pick<GameStoreState, 'game' | 'mode' | 'results'>) {
-  const archived = state.results[state.mode];
-  const current = resultOf(state.game.status);
-  const all = current ? [...archived, current] : archived;
+export function selectScore(state: RecordState) {
+  const all = selectRecords(state)
+    .filter((record) => record.mode === state.mode)
+    .map((record) => record.result);
   return {
     X: all.filter((result) => result === 'X').length,
     O: all.filter((result) => result === 'O').length,

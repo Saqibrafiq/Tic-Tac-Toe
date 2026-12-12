@@ -43,3 +43,24 @@ The budgets now live in `.size-limit.ts`, which reads `dist/index.html` after th
 JS is the entry script plus every `modulepreload`, and everything else counts as lazy. With the
 correct measurement the first-load budget is **175 kB** (now 165 kB); lazy stays at **65 kB**.
 Routing in Phase 7 must keep pages out of the first load (lazy routes).
+
+## Revision (2026-12-12, Phase 7)
+
+With routing, every page except the home page is a lazy route chunk. Code that only pages use
+now loads with those pages:
+
+- the game store, zod, the game engine and the AI providers (`GameProviders`);
+- Motion (`MotionProvider`);
+- the header's Radix menus and drawer (loaded just after first paint);
+- the toast library;
+- the service-worker registration.
+
+The home page's logo is a static SVG, so the animated `Mark` stays out of the first load.
+
+| Budget        | Before | Now      | Limit                |
+| ------------- | ------ | -------- | -------------------- |
+| First-load JS | 165 kB | 147.5 kB | **160 kB** (was 175) |
+| Lazy JS       | 54 kB  | 171 kB   | **185 kB** (was 65)  |
+
+The first-load limit was lowered to keep that gain. The lazy total grew because it now holds
+every page and the German and French messages. No single page loads more than a fraction of it.

@@ -12,7 +12,7 @@ function playerColor(player: Player) {
 
 /**
  * Confetti for a win. The library is loaded on demand so it stays out of the initial bundle,
- * and it does nothing when the user prefers reduced motion.
+ * Callers skip it when motion is reduced (the app setting can override the OS one).
  */
 export async function celebrate(winner: Player) {
   const { default: confetti } = await import('canvas-confetti');
@@ -22,6 +22,5 @@ export async function celebrate(winner: Player) {
     spread: SPREAD_DEGREES,
     origin: { y: ORIGIN_Y },
     ...(color ? { colors: [color] } : {}),
-    disableForReducedMotion: true,
   });
 }

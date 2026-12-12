@@ -1,9 +1,10 @@
 import '@testing-library/jest-dom/vitest';
 
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach, beforeEach } from 'vitest';
 
 import { initI18n } from '@/app/i18n/i18n';
+import { DEFAULT_PREFERENCES, usePreferences } from '@/shared/preferences/preferences';
 
 import { installMatchMedia } from './matchMedia';
 
@@ -66,6 +67,10 @@ if (hasDom) {
   }
 
   Object.assign(globalThis, { ResizeObserver: ResizeObserverStub });
+  // The router restores scroll positions; jsdom has no layout to scroll.
+  window.scrollTo = () => undefined;
+  // Pages load lazily; their first import is slow under coverage instrumentation.
+  configure({ asyncUtilTimeout: 5000 });
   Object.assign(Element.prototype, {
     hasPointerCapture: () => false,
     setPointerCapture: () => undefined,
@@ -82,6 +87,8 @@ if (hasDom) {
   beforeEach(() => {
     installMatchMedia();
     localStorage.clear();
+    // The preferences store is a module singleton: reset it like storage.
+    usePreferences.setState(DEFAULT_PREFERENCES);
     document.documentElement.className = '';
   });
 

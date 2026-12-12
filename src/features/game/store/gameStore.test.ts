@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createGame, jumpTo, replay } from '@/domain/game';
+import { type CellIndex, createGame, jumpTo, replay } from '@/domain/game';
 import { memoryStorage } from '@/test/memoryStorage';
 
 import {
@@ -14,15 +14,16 @@ import {
   selectCanRedo,
   selectCanUndo,
   selectIsAiTurn,
+  selectRecords,
   selectScore,
   undoTarget,
 } from './gameStore';
 
-function stored(state: unknown, version = 2) {
+function stored(state: unknown, version = 3) {
   return { [GAME_STORAGE_KEY]: JSON.stringify({ state, version }) };
 }
 
-/** A valid version 2 saved state, with overrides. */
+/** A valid version 3 saved state, with overrides. */
 function saved(overrides: Record<string, unknown> = {}) {
   return {
     firstPlayer: 'X',
@@ -31,7 +32,7 @@ function saved(overrides: Record<string, unknown> = {}) {
     difficulty: 'medium',
     moves: [],
     cursor: 0,
-    results: { local: [], ai: [] },
+    records: [],
     ...overrides,
   };
 }
@@ -41,6 +42,9 @@ const X_WINS = [0, 3, 1, 4, 2];
 /** X O X / X O O / O X X */
 const DRAW = [0, 1, 2, 4, 3, 5, 7, 6, 8];
 
+const localWin = (result: 'X' | 'O' | 'draw') =>
+  ({ mode: 'local', result, difficulty: null }) as const;
+
 function playAll(store: ReturnType<typeof createGameStore>, cells: readonly number[]) {
   for (const cell of cells) store.getState().play(cell);
 }
@@ -49,7 +53,7 @@ describe('createGameStore', () => {
   it('starts with an empty game, X first, and no results', () => {
     const state = createGameStore(memoryStorage()).getState();
     expect(state.game).toEqual(createGame('X'));
-    expect(state.results).toEqual({ local: [], ai: [] });
+    expect(state.records).toEqual([]);
     expect(state.lastEvent).toBeNull();
     expect(state.eventId).toBe(0);
   });
@@ -105,13 +109,23 @@ describe('createGameStore', () => {
     const store = createGameStore(memoryStorage());
     playAll(store, X_WINS);
     store.getState().restart();
-    expect(store.getState().results).toEqual({ local: ['X'], ai: [] });
+    expect(store.getState().records).toEqual([localWin('X')]);
     expect(store.getState().game.moves).toEqual([]);
     expect(store.getState().lastEvent).toEqual({ type: 'restart', firstPlayer: 'X' });
 
     store.getState().play(0);
     store.getState().restart();
-    expect(store.getState().results).toEqual({ local: ['X'], ai: [] });
+    expect(store.getState().records).toEqual([localWin('X')]);
+  });
+
+  it('clears the records but keeps the current game', () => {
+    const store = createGameStore(memoryStorage());
+    playAll(store, X_WINS);
+    store.getState().restart();
+    store.getState().play(4);
+    store.getState().clearRecords();
+    expect(store.getState().records).toEqual([]);
+    expect(store.getState().game.moves).toEqual([4]);
   });
 
   it('applies a new first player immediately only when no move has been played', () => {
@@ -128,14 +142,14 @@ describe('createGameStore', () => {
     expect(store.getState().game.firstPlayer).toBe('X');
   });
 
-  it('caps stored results', () => {
-    const local = Array.from({ length: MAX_STORED_RESULTS }, () => 'draw');
+  it('caps stored records', () => {
+    const records = Array.from({ length: MAX_STORED_RESULTS }, () => localWin('draw'));
     const store = createGameStore(
-      memoryStorage(stored(saved({ moves: X_WINS, cursor: 5, results: { local, ai: [] } }))),
+      memoryStorage(stored(saved({ moves: X_WINS, cursor: 5, records }))),
     );
     store.getState().restart();
-    expect(store.getState().results.local).toHaveLength(MAX_STORED_RESULTS);
-    expect(store.getState().results.local.at(-1)).toBe('X');
+    expect(store.getState().records).toHaveLength(MAX_STORED_RESULTS);
+    expect(store.getState().records.at(-1)).toEqual(localWin('X'));
   });
 });
 
@@ -153,7 +167,7 @@ describe('playing against the computer', () => {
     store.getState().setMode('ai');
     expect(store.getState().mode).toBe('ai');
     expect(store.getState().game.moves).toEqual([]);
-    expect(store.getState().results).toEqual({ local: ['X'], ai: [] });
+    expect(store.getState().records).toEqual([localWin('X')]);
 
     store.getState().setMode('ai');
     expect(store.getState().eventId).toBe(6); // five moves + one restart; the repeat is ignored
@@ -228,6 +242,19 @@ describe('playing against the computer', () => {
     expect(redoTarget(store.getState())).toBe(5);
   });
 
+  it('records the difficulty with a finished game', () => {
+    const store = aiStore();
+    store.getState().setDifficulty('easy');
+    // X 0, O 3, X 1, O 4, X 2: the person wins.
+    X_WINS.forEach((cell, index) => {
+      const { game } = store.getState();
+      if (index % 2 === 0) store.getState().play(cell);
+      else store.getState().playAi(cell as CellIndex, game.cursor);
+    });
+    store.getState().restart();
+    expect(store.getState().records).toEqual([{ mode: 'ai', result: 'X', difficulty: 'easy' }]);
+  });
+
   it('keeps the difficulty', () => {
     const store = aiStore();
     store.getState().setDifficulty('unbeatable');
@@ -253,7 +280,7 @@ describe('persistence', () => {
     expect(raw).not.toBeNull();
     expect(JSON.parse(raw ?? '')).toEqual({
       state: saved({ moves: [0, 4], cursor: 1 }),
-      version: 2,
+      version: 3,
     });
   });
 
@@ -267,7 +294,7 @@ describe('persistence', () => {
           difficulty: 'easy',
           moves: [0, 4, 8],
           cursor: 2,
-          results: { local: ['X', 'draw'], ai: ['O'] },
+          records: [localWin('X'), { mode: 'ai', result: 'O', difficulty: 'unbeatable' }],
         }),
       ),
     );
@@ -278,7 +305,10 @@ describe('persistence', () => {
     expect(state.game.moves).toEqual([0, 4, 8]);
     expect(state.mode).toBe('ai');
     expect(state.difficulty).toBe('easy');
-    expect(state.results).toEqual({ local: ['X', 'draw'], ai: ['O'] });
+    expect(state.records).toEqual([
+      localWin('X'),
+      { mode: 'ai', result: 'O', difficulty: 'unbeatable' },
+    ]);
   });
 
   it('migrates version 1 data to the two-player score', () => {
@@ -293,8 +323,21 @@ describe('persistence', () => {
     expect(state.game.moves).toEqual([4]);
     expect(state.mode).toBe('local');
     expect(state.difficulty).toBe('medium');
-    expect(state.results).toEqual({ local: ['X'], ai: [] });
+    expect(state.records).toEqual([localWin('X')]);
     expect(migratePersistedGame('junk', 1)).toBe('junk');
+  });
+
+  it('migrates version 2 results to records with an unknown difficulty', () => {
+    const v2 = { ...saved(), records: undefined, results: { local: ['draw'], ai: ['O'] } };
+    const state = createGameStore(memoryStorage(stored(v2, 2))).getState();
+    expect(state.records).toEqual([
+      localWin('draw'),
+      { mode: 'ai', result: 'O', difficulty: null },
+    ]);
+  });
+
+  it('leaves malformed version 2 results for the schema to reject', () => {
+    expect(migratePersistedGame({ results: 'nope' }, 2)).toEqual({ records: [] });
   });
 
   it.each([
@@ -308,7 +351,7 @@ describe('persistence', () => {
   ])('falls back to a new game when storage holds %s', (_label, state) => {
     const store = createGameStore(memoryStorage(stored(state)));
     expect(store.getState().game).toEqual(createGame('X'));
-    expect(store.getState().results).toEqual({ local: [], ai: [] });
+    expect(store.getState().records).toEqual([]);
   });
 
   it('restores a finished game', () => {
@@ -326,16 +369,36 @@ describe('resultOf and selectScore', () => {
   });
 
   it('counts the current mode’s results and the current finished game', () => {
-    const results = { local: ['O', 'draw', 'X'] as const, ai: ['O'] as const };
-    expect(selectScore({ game: replay(X_WINS, 'X'), mode: 'local', results })).toEqual({
+    const records = [
+      localWin('O'),
+      localWin('draw'),
+      localWin('X'),
+      { mode: 'ai', result: 'O', difficulty: 'easy' },
+    ] as const;
+    const base = { difficulty: 'medium', records } as const;
+    expect(selectScore({ ...base, game: replay(X_WINS, 'X'), mode: 'local' })).toEqual({
       X: 2,
       O: 1,
       draw: 1,
     });
-    expect(selectScore({ game: createGame('X'), mode: 'ai', results })).toEqual({
+    expect(selectScore({ ...base, game: createGame('X'), mode: 'ai' })).toEqual({
       X: 0,
       O: 1,
       draw: 0,
     });
+  });
+
+  it('adds the current finished game to the records with its difficulty', () => {
+    const state = {
+      game: replay(DRAW, 'X'),
+      mode: 'ai',
+      difficulty: 'unbeatable',
+      records: [],
+    } as const;
+    expect(selectRecords(state)).toEqual([
+      { mode: 'ai', result: 'draw', difficulty: 'unbeatable' },
+    ]);
+    const unfinished = { ...state, game: createGame('X') };
+    expect(selectRecords(unfinished)).toBe(unfinished.records);
   });
 });
