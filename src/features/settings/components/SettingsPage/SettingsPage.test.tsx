@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import i18next from 'i18next';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -46,6 +46,9 @@ describe('SettingsPage', () => {
     const english = screen.getByRole('radio', { name: 'English' });
     expect(english).toBeChecked();
     await user.click(screen.getByRole('radio', { name: 'Deutsch' }));
-    expect(i18next.language).toBe('de');
+    // The German strings load lazily, so the switch completes a moment later.
+    await waitFor(() => {
+      expect(i18next.language).toBe('de');
+    });
   });
 });
