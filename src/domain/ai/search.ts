@@ -40,7 +40,7 @@ export function orderedMoves(board: Board): CellIndex[] {
 }
 
 /** The score for the player to move if the game is over, otherwise null. */
-function terminalScore(board: Board): number | null {
+export function terminalScore(board: Board): number | null {
   const empty = emptyCells(board).length;
   // Only the previous mover can have just won, so a finished game is a loss for the player to move.
   if (findWinningLine(board)) return -(WIN_SCORE + empty);
