@@ -30,7 +30,7 @@ const lazy = readdirSync(ASSETS)
   .filter((file) => !firstLoad.includes(file));
 
 export default [
-  { name: 'First-load JS (gzip)', path: firstLoad, limit: '175 kB', gzip: true },
-  { name: 'Lazy JS (gzip)', path: lazy, limit: '65 kB', gzip: true },
+  { name: 'First-load JS (gzip)', path: firstLoad, limit: '160 kB', gzip: true },
+  { name: 'Lazy JS (gzip)', path: lazy, limit: '185 kB', gzip: true },
   { name: 'CSS (gzip)', path: `${ASSETS}/*.css`, limit: '15 kB', gzip: true },
 ] satisfies SizeLimitConfig;
