@@ -74,18 +74,25 @@ function stringifySearch(search: Record<string, unknown>): string {
 }
 
 export function createAppRouter(options: { history?: RouterHistory } = {}) {
-  return createRouter({
+  const router = createRouter({
     routeTree,
     ...options,
     defaultPreload: 'intent',
-    // Cross-fades pages with the View Transitions API where supported (see globals.css).
-    defaultViewTransition: true,
+    // Off for the first render: a transition there would hold back the page's first full paint.
+    defaultViewTransition: false,
     scrollRestoration: true,
     defaultErrorComponent: RouteErrorFallback,
     defaultPendingComponent: PagePending,
     parseSearch,
     stringifySearch,
   });
+  // From the first navigation on, cross-fade pages with the View Transitions API where supported
+  // (see globals.css).
+  const stopWatching = router.subscribe('onResolved', () => {
+    stopWatching();
+    router.update({ ...router.options, defaultViewTransition: true });
+  });
+  return router;
 }
 
 export type AppRouter = ReturnType<typeof createAppRouter>;
