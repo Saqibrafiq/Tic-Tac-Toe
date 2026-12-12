@@ -1,4 +1,3 @@
-import { z } from 'zod/mini';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
@@ -29,17 +28,15 @@ interface PreferencesState extends Preferences {
   setMotion: (motion: MotionPreference) => void;
 }
 
-const preferencesSchema = z.object({
-  sound: z.boolean(),
-  motion: z.custom<MotionPreference>((value) =>
-    MOTION_PREFERENCES.some((preference) => preference === value),
-  ),
-});
-
 /** Validates stored preferences; anything invalid falls back to the defaults. */
 export function restorePreferences(raw: unknown): Preferences {
-  const parsed = preferencesSchema.safeParse(raw);
-  return parsed.success ? parsed.data : DEFAULT_PREFERENCES;
+  // Checked by hand: two fields do not justify loading a schema library on every page.
+  if (typeof raw !== 'object' || raw === null) return DEFAULT_PREFERENCES;
+  const { sound, motion } = raw as Record<string, unknown>;
+  const validMotion = MOTION_PREFERENCES.find((preference) => preference === motion);
+  return typeof sound === 'boolean' && validMotion
+    ? { sound, motion: validMotion }
+    : DEFAULT_PREFERENCES;
 }
 
 export const usePreferences = create<PreferencesState>()(
