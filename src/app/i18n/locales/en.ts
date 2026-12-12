@@ -1,4 +1,4 @@
-/** English strings. Other locales must have the same shape (typed via i18next.d.ts). */
+/** English strings: bundled, and the fallback for anything missing in another locale. */
 export const en = {
   app: {
     title: 'Tic-Tac-Toe Lab',
@@ -287,7 +287,12 @@ export const en = {
 } as const;
 
 /**
- * The shape every locale must match.
+ * The English messages' type, used to type-check t() keys.
  * @public Used by the i18next type augmentation in i18next.d.ts, which knip does not scan.
  */
 export type Messages = typeof en;
+
+type Strings<T> = { readonly [K in keyof T]: T[K] extends string ? string : Strings<T[K]> };
+
+/** The shape every other locale must match exactly: the same keys, any strings. */
+export type Translation = Strings<Messages>;
