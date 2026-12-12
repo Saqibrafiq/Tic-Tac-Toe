@@ -19,23 +19,31 @@ pnpm dev       # http://localhost:5173
 
 ## Scripts
 
-| Script                 | What it does                                                                 |
-| ---------------------- | ---------------------------------------------------------------------------- |
-| `pnpm dev`             | Start the Vite dev server                                                    |
-| `pnpm build`           | Typecheck, then build for production into `dist/`                            |
-| `pnpm preview`         | Serve the production build locally                                           |
-| `pnpm lint`            | ESLint (including architecture boundaries) and Prettier check                |
-| `pnpm lint:fix`        | Fix what ESLint and Prettier can fix automatically                           |
-| `pnpm typecheck`       | `tsc -b` across app and tooling projects                                     |
-| `pnpm test`            | Vitest in watch mode                                                         |
-| `pnpm test:ci`         | Unit tests (jsdom) once, with coverage thresholds (domain 100%, overall 90%) |
-| `pnpm test:storybook`  | Every story as a test in Chromium: render, `play()` interactions, axe        |
-| `pnpm storybook`       | Storybook dev server on http://localhost:6006                                |
-| `pnpm build-storybook` | Static Storybook build into `storybook-static/`                              |
-| `pnpm knip`            | Find unused files, exports and dependencies                                  |
-| `pnpm size`            | Check the production bundle against the size budget                          |
+| Script                      | What it does                                                                 |
+| --------------------------- | ---------------------------------------------------------------------------- |
+| `pnpm dev`                  | Start the Vite dev server                                                    |
+| `pnpm build`                | Typecheck, then build for production into `dist/`                            |
+| `pnpm preview`              | Serve the production build locally                                           |
+| `pnpm lint`                 | ESLint (including architecture boundaries) and Prettier check                |
+| `pnpm lint:fix`             | Fix what ESLint and Prettier can fix automatically                           |
+| `pnpm typecheck`            | `tsc -b` across app and tooling projects                                     |
+| `pnpm test`                 | Vitest in watch mode                                                         |
+| `pnpm test:ci`              | Unit tests (jsdom) once, with coverage thresholds (domain 100%, overall 90%) |
+| `pnpm test:storybook`       | Every story as a test in Chromium: render, `play()` interactions, axe        |
+| `pnpm storybook`            | Storybook dev server on http://localhost:6006                                |
+| `pnpm build-storybook`      | Static Storybook build into `storybook-static/`                              |
+| `pnpm knip`                 | Find unused files, exports and dependencies                                  |
+| `pnpm size`                 | Check the production bundle against the size budget                          |
+| `pnpm e2e`                  | Playwright on the production build (run `pnpm build` first), every browser   |
+| `pnpm e2e:ui`               | The same in Playwright's UI mode, to watch and debug tests                   |
+| `pnpm e2e:update-snapshots` | Regenerate the visual baselines in the Playwright Linux image (Docker)       |
+| `pnpm lighthouse`           | Lighthouse CI on the production build, desktop then mobile                   |
 
-The first `pnpm test:storybook` needs a browser: `pnpm exec playwright install chromium`.
+The first `pnpm test:storybook` needs a browser: `pnpm exec playwright install chromium`. For
+`pnpm e2e`, install all three: `pnpm exec playwright install chromium firefox webkit`. Run one
+browser with `--project=chromium`, and only the accessibility checks with `--grep @a11y`. The
+visual tests only run on Linux; WebKit on Windows can crash under Playwright, so use the Linux
+image for it (see [ADR 0014](docs/adr/0014-end-to-end-and-quality-gates.md)).
 
 ## Workflow
 
