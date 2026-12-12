@@ -17,3 +17,4 @@ New ADR: copy [`template.md`](template.md) to `NNNN-short-title.md`.
 | [0007](0007-zustand-store-over-the-engine.md)          | Zustand store as a thin engine adapter  | Accepted |
 | [0008](0008-bundle-budgets.md)                         | Separate initial and lazy JS budgets    | Accepted |
 | [0009](0009-ai-in-a-web-worker.md)                     | The AI runs in a Web Worker via Comlink | Accepted |
+| [0010](0010-visualising-the-search-tree.md)            | Visualising large search trees          | Accepted |

@@ -4,7 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createAiWorkerClient } from './aiClient';
 
 vi.mock('comlink', () => ({
-  wrap: vi.fn(() => ({ chooseMove: vi.fn(() => Promise.resolve({ move: 4 })) })),
+  wrap: vi.fn(() => ({
+    chooseMove: vi.fn(() => Promise.resolve({ move: 4 })),
+    buildTree: vi.fn(() => Promise.resolve({ timeMs: 1 })),
+  })),
 }));
 
 class FakeWorker {
@@ -32,7 +35,9 @@ describe('createAiWorkerClient', () => {
     expect(FakeWorker.instances).toHaveLength(0);
 
     await expect(client.chooseMove(REQUEST)).resolves.toEqual({ move: 4 });
-    await client.chooseMove(REQUEST);
+    await expect(client.buildTree({ moves: [], firstPlayer: 'X', depthLimit: 1 })).resolves.toEqual(
+      { timeMs: 1 },
+    );
 
     expect(FakeWorker.instances).toHaveLength(1);
     const [worker] = FakeWorker.instances;
@@ -50,5 +55,13 @@ describe('createAiWorkerClient', () => {
 
     await client.chooseMove(REQUEST);
     expect(FakeWorker.instances).toHaveLength(2);
+  });
+});
+
+describe('when workers are unavailable', () => {
+  it('rejects instead of throwing', async () => {
+    vi.stubGlobal('Worker', undefined);
+    const client = createAiWorkerClient();
+    await expect(client.chooseMove(REQUEST)).rejects.toThrow();
   });
 });

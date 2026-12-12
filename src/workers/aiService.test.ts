@@ -26,3 +26,14 @@ describe('createAiService', () => {
     expect(second.timeMs).toBeGreaterThanOrEqual(0);
   });
 });
+
+describe('buildTree', () => {
+  it('returns the search tree and how long it took', () => {
+    let time = 0;
+    const service = createAiService(() => (time += 3));
+    const response = service.buildTree({ moves: [0, 4, 1], firstPlayer: 'X', depthLimit: 1 });
+    expect(response.root.children.length).toBeGreaterThan(0);
+    expect(response.stats.nodes).toBeGreaterThan(0);
+    expect(response.timeMs).toBe(3);
+  });
+});

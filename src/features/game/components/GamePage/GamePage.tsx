@@ -1,11 +1,15 @@
-import { useId } from 'react';
+import { Sparkles } from 'lucide-react';
+import { type ReactNode, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import type { CellIndex, Player } from '@/domain/game';
+import { Button } from '@/shared/ui/Button/Button';
 import { VisuallyHidden } from '@/shared/ui/VisuallyHidden/VisuallyHidden';
 
 import { useAiOpponent } from '../../hooks/useAiOpponent';
 import { useCelebration } from '../../hooks/useCelebration';
 import { useGameShortcuts } from '../../hooks/useGameShortcuts';
+import { useGameStore } from '../../store/useGameStore';
 import { Announcer } from '../Announcer/Announcer';
 import { Board } from '../Board/Board';
 import { GameControls } from '../GameControls/GameControls';
@@ -15,10 +19,27 @@ import { MoveHistory } from '../MoveHistory/MoveHistory';
 import { Scoreboard } from '../Scoreboard/Scoreboard';
 import { StatusBar } from '../StatusBar/StatusBar';
 
+/** A position to analyse: the moves played so far and who started. */
+export interface InsightPosition {
+  readonly moves: readonly CellIndex[];
+  readonly firstPlayer: Player;
+}
+
 /** The local two-player game: board, status, controls, score and move history. */
-export function GamePage() {
+export interface GamePageProps {
+  /**
+   * Renders the AI Insight panel for a position. Supplied by the app, because features may not
+   * import each other; without it the toggle is hidden.
+   */
+  renderInsight?: (position: InsightPosition) => ReactNode;
+}
+
+export function GamePage({ renderInsight }: GamePageProps) {
   const { t } = useTranslation();
   const headingId = useId();
+  const insightId = useId();
+  const [showInsight, setShowInsight] = useState(false);
+  const game = useGameStore((state) => state.game);
   useGameShortcuts();
   useCelebration();
   useAiOpponent();
@@ -53,6 +74,29 @@ export function GamePage() {
           <MoveHistory />
         </aside>
       </div>
+      {renderInsight && (
+        <section className="flex flex-col gap-4" aria-label={t('insight.title')}>
+          <Button
+            variant="outline"
+            className="self-start"
+            aria-expanded={showInsight}
+            aria-controls={insightId}
+            onClick={() => {
+              setShowInsight((open) => !open);
+            }}
+          >
+            <Sparkles aria-hidden="true" />
+            {showInsight ? t('insight.hide') : t('insight.show')}
+          </Button>
+          <div id={insightId} hidden={!showInsight}>
+            {showInsight &&
+              renderInsight({
+                moves: game.moves.slice(0, game.cursor),
+                firstPlayer: game.firstPlayer,
+              })}
+          </div>
+        </section>
+      )}
       <Announcer />
     </main>
   );

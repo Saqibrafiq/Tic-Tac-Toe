@@ -13,6 +13,7 @@
     "prettier.config.ts",
     "commitlint.config.ts",
     "knip.config.ts",
-    "lint-staged.config.ts"
+    "lint-staged.config.ts",
+    ".size-limit.ts"
   ]
 }
