@@ -31,3 +31,15 @@ on the first win.
 - New dependencies on the critical path must fit the initial budget or be loaded lazily.
 - Full `motion.*` components are a runtime error (`LazyMotion strict`), so the cost cannot creep back.
 - Budgets are revisited when the AI worker (Phase 5) and PWA (later phases) land.
+
+## Revision (2026-12-12, Phase 6)
+
+The "initial" budget counted only the entry file and the runtime. Rolldown also puts code shared
+by the entry and lazy chunks (Motion's core, the UI kit) into separate chunks that `index.html`
+preloads, and those were not counted. The real first-load cost was therefore about 14 kB higher
+than reported in Phases 4 and 5.
+
+The budgets now live in `.size-limit.ts`, which reads `dist/index.html` after the build: first-load
+JS is the entry script plus every `modulepreload`, and everything else counts as lazy. With the
+correct measurement the first-load budget is **175 kB** (now 165 kB); lazy stays at **65 kB**.
+Routing in Phase 7 must keep pages out of the first load (lazy routes).
