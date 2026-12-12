@@ -5,9 +5,46 @@ import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
 import tailwindcss from '@tailwindcss/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { playwright } from '@vitest/browser-playwright';
+import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
 
 const TEST_MODE = 'test';
+
+/** Dark surface behind the installed app's splash screen and title bar. */
+const APP_BACKGROUND = '#09090b';
+
+/**
+ * Installable, offline-first PWA (ADR 0013): every built file is precached, updates wait for the
+ * person to accept them (registered by src/app/pwa/registerPwa.ts), and icons are generated from
+ * public/logo.svg by pwa-assets.config.ts.
+ */
+const pwa = VitePWA({
+  registerType: 'prompt',
+  injectRegister: false,
+  pwaAssets: { config: true, overrideManifestIcons: true, injectThemeColor: false },
+  manifest: {
+    name: 'Tic-Tac-Toe Lab',
+    short_name: 'TTT Lab',
+    description:
+      'Play tic-tac-toe against a friend or a minimax AI, and see how the AI searches every move.',
+    lang: 'en',
+    start_url: '/',
+    scope: '/',
+    display: 'standalone',
+    background_color: APP_BACKGROUND,
+    theme_color: APP_BACKGROUND,
+    categories: ['games', 'education'],
+    shortcuts: [
+      { name: 'Play', url: '/play' },
+      { name: 'AI Insight', url: '/insight' },
+    ],
+  },
+  workbox: {
+    globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,webmanifest}'],
+    navigateFallback: '/index.html',
+    cleanupOutdatedCaches: true,
+  },
+});
 
 export default defineConfig(({ mode }) => ({
   plugins: [
@@ -17,6 +54,7 @@ export default defineConfig(({ mode }) => ({
     // E2E suite exercises the compiled build.
     ...(mode === TEST_MODE ? [] : [babel({ presets: [reactCompilerPreset()] })]),
     tailwindcss(),
+    ...(mode === TEST_MODE ? [] : [pwa]),
   ],
   resolve: {
     alias: {
@@ -36,6 +74,7 @@ export default defineConfig(({ mode }) => ({
         'src/**/*.stories.tsx',
         'src/test/**',
         'src/features/*/test/**',
+        'src/app/test/**',
         'src/app/main.tsx',
         // One-line entry that only calls Comlink's expose(); its service is unit-tested.
         'src/workers/*.worker.ts',
