@@ -20,6 +20,8 @@ export function MoveHistory({ className }: { className?: string }) {
   const { t } = useTranslation();
   const game = useGameStore((state) => state.game);
   const jumpTo = useGameStore((state) => state.jumpTo);
+  // Names are for two-player games; against the computer the marks are clearer.
+  const names = useGameStore((state) => (state.mode === 'local' ? state.playerNames : undefined));
   const history = selectMoveHistory(game);
 
   return (
@@ -55,11 +57,13 @@ export function MoveHistory({ className }: { className?: string }) {
                 <span className="w-5 text-right text-xs text-muted tabular-nums">
                   {move.number}
                 </span>
-                <Mark player={move.player} animate={false} className="size-4" />
-                {t('game.history.move', {
-                  player: playerName(t, move.player),
-                  position: positionName(t, move.cell),
-                })}
+                <Mark player={move.player} animate={false} className="size-4 shrink-0" />
+                <span className="min-w-0 truncate">
+                  {t('game.history.move', {
+                    player: playerName(t, move.player, names),
+                    position: positionName(t, move.cell),
+                  })}
+                </span>
                 {!move.applied && <VisuallyHidden> {t('game.history.undone')}</VisuallyHidden>}
               </button>
             </li>

@@ -32,4 +32,17 @@ describe('GameSetup', () => {
     await user.click(screen.getByRole('radio', { name: 'You' }));
     expect(store.getState().game.firstPlayer).toBe('X');
   });
+
+  it('asks for both players’ names in two-player mode only', async () => {
+    const { store, user } = renderGame(<GameSetup />);
+    await user.type(screen.getByRole('textbox', { name: 'Player X' }), 'Ada');
+    await user.type(screen.getByRole('textbox', { name: 'Player O' }), 'Grace');
+
+    expect(store.getState().playerNames).toEqual({ X: 'Ada', O: 'Grace' });
+    expect(screen.getByRole('radio', { name: 'Ada' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Grace' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('radio', { name: 'vs computer' }));
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  });
 });

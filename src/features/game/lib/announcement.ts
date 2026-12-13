@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next';
 
 import type { CellIndex, GameState, GameStatus, Player } from '@/domain/game';
 
-import { type GameEvent, type GameMode, HUMAN_PLAYER } from '../store/gameStore';
+import { type GameEvent, type GameMode, HUMAN_PLAYER, type PlayerNames } from '../store/gameStore';
 
 const CELL_KEYS = [
   'game.cell.0',
@@ -21,19 +21,23 @@ export function positionName(t: TFunction, cell: CellIndex) {
   return t(CELL_KEYS[cell]);
 }
 
-export function playerName(t: TFunction, player: Player) {
+/** A player's name in two-player games, or the mark (X or O) when no name was given. */
+export function playerName(t: TFunction, player: Player, names?: PlayerNames) {
+  // An empty or blank name falls back to the mark.
+  const name = names?.[player].trim();
+  if (name) return name;
   return t(`player.${player}`);
 }
 
 /** The short status line: whose turn it is, or how the game ended. */
-export function statusText(t: TFunction, status: GameStatus, mode: GameMode) {
+export function statusText(t: TFunction, status: GameStatus, mode: GameMode, names?: PlayerNames) {
   const vsComputer = mode === 'ai';
   switch (status.kind) {
     case 'in-progress':
-      if (!vsComputer) return t('game.status.turn', { player: playerName(t, status.turn) });
+      if (!vsComputer) return t('game.status.turn', { player: playerName(t, status.turn, names) });
       return status.turn === HUMAN_PLAYER ? t('game.status.yourTurn') : t('game.status.thinking');
     case 'won':
-      if (!vsComputer) return t('game.status.won', { player: playerName(t, status.winner) });
+      if (!vsComputer) return t('game.status.won', { player: playerName(t, status.winner, names) });
       return status.winner === HUMAN_PLAYER
         ? t('game.status.youWon')
         : t('game.status.computerWon');
@@ -43,16 +47,18 @@ export function statusText(t: TFunction, status: GameStatus, mode: GameMode) {
 }
 
 /** What happens next, as a sentence: whose turn it is, or how the game ended. */
-function outcome(t: TFunction, status: GameStatus, mode: GameMode) {
+function outcome(t: TFunction, status: GameStatus, mode: GameMode, names?: PlayerNames) {
   const vsComputer = mode === 'ai';
   switch (status.kind) {
     case 'in-progress':
-      if (!vsComputer) return t('game.announce.turn', { player: playerName(t, status.turn) });
+      if (!vsComputer)
+        return t('game.announce.turn', { player: playerName(t, status.turn, names) });
       return status.turn === HUMAN_PLAYER
         ? t('game.announce.yourTurn')
         : t('game.announce.computerTurn');
     case 'won':
-      if (!vsComputer) return t('game.announce.won', { player: playerName(t, status.winner) });
+      if (!vsComputer)
+        return t('game.announce.won', { player: playerName(t, status.winner, names) });
       return status.winner === HUMAN_PLAYER
         ? t('game.announce.youWon')
         : t('game.announce.computerWon');
@@ -61,17 +67,24 @@ function outcome(t: TFunction, status: GameStatus, mode: GameMode) {
   }
 }
 
-function playedText(t: TFunction, player: Player, cell: CellIndex, mode: GameMode) {
+function playedText(
+  t: TFunction,
+  player: Player,
+  cell: CellIndex,
+  mode: GameMode,
+  names?: PlayerNames,
+) {
   const position = positionName(t, cell);
   if (mode === 'local')
-    return t('game.announce.played', { player: playerName(t, player), position });
+    return t('game.announce.played', { player: playerName(t, player, names), position });
   return player === HUMAN_PLAYER
     ? t('game.announce.youPlayed', { position })
     : t('game.announce.computerPlayed', { position });
 }
 
-function restartText(t: TFunction, firstPlayer: Player, mode: GameMode) {
-  if (mode === 'local') return t('game.announce.restart', { player: playerName(t, firstPlayer) });
+function restartText(t: TFunction, firstPlayer: Player, mode: GameMode, names?: PlayerNames) {
+  if (mode === 'local')
+    return t('game.announce.restart', { player: playerName(t, firstPlayer, names) });
   return firstPlayer === HUMAN_PLAYER
     ? t('game.announce.restartYou')
     : t('game.announce.restartComputer');
@@ -86,11 +99,12 @@ export function announcementFor(
   event: GameEvent,
   game: GameState,
   mode: GameMode,
+  names?: PlayerNames,
 ): string {
-  const next = outcome(t, game.status, mode);
+  const next = outcome(t, game.status, mode, names);
   switch (event.type) {
     case 'played':
-      return `${playedText(t, event.player, event.cell, mode)} ${next}`;
+      return `${playedText(t, event.player, event.cell, mode, names)} ${next}`;
     case 'undo':
       return `${t('game.announce.undo')} ${next}`;
     case 'redo':
@@ -103,7 +117,7 @@ export function announcementFor(
       return `${where} ${next}`;
     }
     case 'restart':
-      return restartText(t, event.firstPlayer, mode);
+      return restartText(t, event.firstPlayer, mode, names);
     case 'rejected':
       switch (event.reason) {
         case 'occupied':
