@@ -1,6 +1,7 @@
 import { expect } from 'storybook/test';
 
 import preview from '../../../../../.storybook/preview';
+import { resultBannerSettled } from '../../test/resultBannerSettled';
 import { withGame } from '../../test/withGame';
 import { GamePage } from './GamePage';
 
@@ -12,12 +13,13 @@ const meta = preview.meta({
 });
 
 export const FullGame = meta.story({
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas, canvasElement, userEvent }) => {
     for (const name of ['top left', 'middle left', 'top center', 'center', 'top right']) {
       await userEvent.click(canvas.getByRole('button', { name: `${name}, empty` }));
     }
     await expect(canvas.getByTestId('status-text')).toHaveTextContent('X wins');
     await expect(canvas.getByRole('status')).toHaveTextContent('X wins.');
+    await resultBannerSettled(canvasElement);
   },
 });
 

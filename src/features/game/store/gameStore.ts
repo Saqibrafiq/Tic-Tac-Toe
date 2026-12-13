@@ -38,6 +38,11 @@ export interface GameRecord {
 export const GAME_MODES: readonly GameMode[] = ['local', 'ai'];
 /** Against the computer, the person always plays X and the computer O. */
 export const HUMAN_PLAYER: Player = 'X';
+/** Two-player names, as typed; an empty name shows the mark (X or O) instead. */
+export type PlayerNames = Readonly<Record<Player, string>>;
+/** Long enough for a first name or nickname, short enough for the status line and score. */
+export const PLAYER_NAME_MAX_LENGTH = 20;
+const NO_NAMES: PlayerNames = { X: '', O: '' };
 const AI_PLAYER: Player = 'O';
 const DEFAULT_DIFFICULTY: Difficulty = 'medium';
 
@@ -56,6 +61,8 @@ export interface GameStoreState {
   readonly difficulty: Difficulty;
   /** The first player for the next new game. */
   readonly preferredFirstPlayer: Player;
+  /** Names for two-player games, kept between games. */
+  readonly playerNames: PlayerNames;
   /** Finished games, oldest first, archived when a new game starts. */
   readonly records: readonly GameRecord[];
   readonly lastEvent: GameEvent | null;
@@ -78,6 +85,8 @@ export interface GameStoreState {
   setMode: (mode: GameMode) => void;
   /** Applies from the computer's next move. */
   setDifficulty: (difficulty: Difficulty) => void;
+  /** Longer names are cut to PLAYER_NAME_MAX_LENGTH characters. */
+  setPlayerName: (player: Player, name: string) => void;
   /** Forgets every finished game (the current game is kept). */
   clearRecords: () => void;
 }
@@ -87,7 +96,7 @@ export type GameStore = StoreApi<GameStoreState>;
 type ModeState = Pick<GameStoreState, 'game' | 'mode'>;
 
 export const GAME_STORAGE_KEY = 'tttlab-game';
-const STORAGE_VERSION = 3;
+const STORAGE_VERSION = 4;
 /** Keeps storage bounded; older results are dropped first. */
 export const MAX_STORED_RESULTS = 500;
 
@@ -123,6 +132,10 @@ const persistedSchema = z
       .check(z.maxLength(CELL_COUNT)),
     cursor: z.int().check(z.minimum(0)),
     records: recordsSchema,
+    playerNames: z.object({
+      X: z.string().check(z.maxLength(PLAYER_NAME_MAX_LENGTH)),
+      O: z.string().check(z.maxLength(PLAYER_NAME_MAX_LENGTH)),
+    }),
   })
   .check(z.refine((data) => data.cursor <= data.moves.length, { error: 'cursor beyond moves' }));
 
@@ -138,7 +151,8 @@ function asArray(value: unknown): unknown[] {
 
 /**
  * Upgrades older saves step by step. Version 1 had one list of results and no modes (kept as the
- * two-player score); version 2 kept results per mode without the difficulty, which stays unknown.
+ * two-player score); version 2 kept results per mode without the difficulty, which stays unknown;
+ * version 3 had no player names.
  * Anything malformed is left for the schema to reject.
  */
 export function migratePersistedGame(persisted: unknown, version: number): unknown {
@@ -159,6 +173,9 @@ export function migratePersistedGame(persisted: unknown, version: number): unkno
     const toRecords = (mode: GameMode) =>
       asArray(byMode[mode]).map((result) => ({ mode, result, difficulty: null }));
     data = { ...rest, records: [...toRecords('local'), ...toRecords('ai')] };
+  }
+  if (version <= 3) {
+    data = { ...data, playerNames: NO_NAMES };
   }
   return data;
 }
@@ -247,6 +264,7 @@ export function createGameStore(storage: StateStorage = localStorage): GameStore
           mode: 'local',
           difficulty: DEFAULT_DIFFICULTY,
           preferredFirstPlayer: DEFAULT_FIRST_PLAYER,
+          playerNames: NO_NAMES,
           records: [],
           lastEvent: null,
           eventId: 0,
@@ -297,6 +315,14 @@ export function createGameStore(storage: StateStorage = localStorage): GameStore
           setDifficulty: (difficulty) => {
             set({ difficulty });
           },
+          setPlayerName: (player, name) => {
+            set({
+              playerNames: {
+                ...get().playerNames,
+                [player]: name.slice(0, PLAYER_NAME_MAX_LENGTH),
+              },
+            });
+          },
           clearRecords: () => {
             set({ records: [] });
           },
@@ -314,6 +340,7 @@ export function createGameStore(storage: StateStorage = localStorage): GameStore
           moves: [...state.game.moves],
           cursor: state.game.cursor,
           records: [...state.records],
+          playerNames: { ...state.playerNames },
         }),
         migrate: migratePersistedGame,
         merge: (persisted, current) => ({ ...current, ...restorePersistedGame(persisted) }),

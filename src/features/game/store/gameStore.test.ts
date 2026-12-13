@@ -8,6 +8,7 @@ import {
   GAME_STORAGE_KEY,
   MAX_STORED_RESULTS,
   migratePersistedGame,
+  PLAYER_NAME_MAX_LENGTH,
   redoTarget,
   restorePersistedGame,
   resultOf,
@@ -19,11 +20,11 @@ import {
   undoTarget,
 } from './gameStore';
 
-function stored(state: unknown, version = 3) {
+function stored(state: unknown, version = 4) {
   return { [GAME_STORAGE_KEY]: JSON.stringify({ state, version }) };
 }
 
-/** A valid version 3 saved state, with overrides. */
+/** A valid version 4 saved state, with overrides. */
 function saved(overrides: Record<string, unknown> = {}) {
   return {
     firstPlayer: 'X',
@@ -33,6 +34,7 @@ function saved(overrides: Record<string, unknown> = {}) {
     moves: [],
     cursor: 0,
     records: [],
+    playerNames: { X: '', O: '' },
     ...overrides,
   };
 }
@@ -280,7 +282,7 @@ describe('persistence', () => {
     expect(raw).not.toBeNull();
     expect(JSON.parse(raw ?? '')).toEqual({
       state: saved({ moves: [0, 4], cursor: 1 }),
-      version: 3,
+      version: 4,
     });
   });
 
@@ -337,7 +339,26 @@ describe('persistence', () => {
   });
 
   it('leaves malformed version 2 results for the schema to reject', () => {
-    expect(migratePersistedGame({ results: 'nope' }, 2)).toEqual({ records: [] });
+    expect(migratePersistedGame({ results: 'nope' }, 2)).toEqual({
+      records: [],
+      playerNames: { X: '', O: '' },
+    });
+  });
+
+  it('upgrades a version 3 save, which had no player names', () => {
+    const v3 = Object.fromEntries(
+      Object.entries(saved({ moves: [0, 4], cursor: 2 })).filter(([key]) => key !== 'playerNames'),
+    );
+    const state = createGameStore(memoryStorage(stored(v3, 3))).getState();
+    expect(state.playerNames).toEqual({ X: '', O: '' });
+    expect(state.game.moves).toEqual([0, 4]);
+  });
+
+  it('saves and restores player names', () => {
+    const storage = memoryStorage();
+    createGameStore(storage).getState().setPlayerName('O', 'Grace');
+
+    expect(createGameStore(storage).getState().playerNames).toEqual({ X: '', O: 'Grace' });
   });
 
   it.each([
@@ -348,6 +369,7 @@ describe('persistence', () => {
     ['a cursor past the moves', saved({ moves: [0], cursor: 2 })],
     ['a repeated cell', saved({ moves: [0, 0], cursor: 2 })],
     ['moves after a win', saved({ moves: [...X_WINS, 5], cursor: 6 })],
+    ['a name that is too long', saved({ playerNames: { X: 'a'.repeat(21), O: '' } })],
   ])('falls back to a new game when storage holds %s', (_label, state) => {
     const store = createGameStore(memoryStorage(stored(state)));
     expect(store.getState().game).toEqual(createGame('X'));
@@ -400,5 +422,24 @@ describe('resultOf and selectScore', () => {
     ]);
     const unfinished = { ...state, game: createGame('X') };
     expect(selectRecords(unfinished)).toBe(unfinished.records);
+  });
+});
+
+describe('player names', () => {
+  it('starts without names and keeps each player’s name separately', () => {
+    const store = createGameStore(memoryStorage());
+    expect(store.getState().playerNames).toEqual({ X: '', O: '' });
+
+    store.getState().setPlayerName('X', 'Ada');
+    store.getState().setPlayerName('O', 'Grace');
+
+    expect(store.getState().playerNames).toEqual({ X: 'Ada', O: 'Grace' });
+  });
+
+  it(`cuts names to ${String(PLAYER_NAME_MAX_LENGTH)} characters`, () => {
+    const store = createGameStore(memoryStorage());
+    store.getState().setPlayerName('X', 'a'.repeat(PLAYER_NAME_MAX_LENGTH + 5));
+
+    expect(store.getState().playerNames.X).toHaveLength(PLAYER_NAME_MAX_LENGTH);
   });
 });

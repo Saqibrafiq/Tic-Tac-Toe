@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createGame, jumpTo, replay } from '@/domain/game';
 
-import { announcementFor, statusText } from './announcement';
+import { announcementFor, playerName, statusText } from './announcement';
 
 const t = i18next.t.bind(i18next);
 
@@ -112,5 +112,32 @@ describe('statusText', () => {
     expect(statusText(t, replay([0, 3, 1, 4, 2], 'X').status, 'ai')).toBe('You win');
     expect(statusText(t, replay([3, 0, 4, 1, 8, 2], 'X').status, 'ai')).toBe('Computer wins');
     expect(statusText(t, replay([0, 1, 2, 4, 3, 5, 7, 6, 8], 'X').status, 'ai')).toBe('Draw');
+  });
+});
+
+describe('player names', () => {
+  const names = { X: 'Ada', O: '  ' } as const;
+
+  it('uses a typed name in two-player games and the mark when it is blank', () => {
+    expect(playerName(t, 'X', names)).toBe('Ada');
+    expect(playerName(t, 'O', names)).toBe('O');
+    expect(statusText(t, createGame('X').status, 'local', names)).toBe('Ada to move');
+    expect(
+      announcementFor(
+        t,
+        { type: 'played', player: 'X', cell: 4 },
+        replay([4], 'X'),
+        'local',
+        names,
+      ),
+    ).toBe('Ada played center. O to move.');
+    expect(
+      announcementFor(t, { type: 'restart', firstPlayer: 'X' }, createGame('X'), 'local', names),
+    ).toBe('New game. Ada starts.');
+    expect(statusText(t, replay([0, 3, 1, 4, 2], 'X').status, 'local', names)).toBe('Ada wins');
+  });
+
+  it('ignores names against the computer', () => {
+    expect(statusText(t, createGame('X').status, 'ai', names)).toBe('Your move');
   });
 });

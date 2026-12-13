@@ -28,6 +28,8 @@ export class GamePage {
   readonly status: Locator;
   readonly history: Locator;
   readonly score: Locator;
+  /** The banner that says how a finished game ended. */
+  readonly result: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -36,6 +38,7 @@ export class GamePage {
     this.status = page.getByTestId('status-text');
     this.history = page.getByRole('list').filter({ hasText: 'Game start' });
     this.score = page.locator('[data-slot="card"]').filter({ hasText: 'Score' });
+    this.result = page.getByTestId('result-banner');
   }
 
   async goto() {
@@ -51,6 +54,11 @@ export class GamePage {
 
   async play(...cells: number[]) {
     for (const index of cells) await this.cell(index).click();
+  }
+
+  /** Two-player mode: the name field for a player. */
+  nameField(player: 'X' | 'O') {
+    return this.page.getByRole('textbox', { name: `Player ${player}` });
   }
 
   async setMode(mode: '2 players' | 'vs computer') {

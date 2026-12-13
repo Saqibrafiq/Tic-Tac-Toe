@@ -19,12 +19,13 @@ export function StatusBar({ className }: { className?: string }) {
   const { t } = useTranslation();
   const status = useGameStore((state) => state.game.status);
   const mode = useGameStore((state) => state.mode);
+  const names = useGameStore((state) => state.playerNames);
   const thinking = useGameStore(selectIsAiTurn);
 
   const highlighted =
     status.kind === 'in-progress' ? status.turn : status.kind === 'won' ? status.winner : null;
 
-  const text = statusText(t, status, mode);
+  const text = statusText(t, status, mode, names);
 
   return (
     <div className={cn('flex items-center justify-between gap-4', className)}>

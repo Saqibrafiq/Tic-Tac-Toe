@@ -16,6 +16,7 @@ import { Board } from '../Board/Board';
 import { GameControls } from '../GameControls/GameControls';
 import { GameSetup } from '../GameSetup/GameSetup';
 import { MoveHistory } from '../MoveHistory/MoveHistory';
+import { ResultBanner } from '../ResultBanner/ResultBanner';
 import { Scoreboard } from '../Scoreboard/Scoreboard';
 import { StatusBar } from '../StatusBar/StatusBar';
 
@@ -33,7 +34,7 @@ export interface GamePageProps {
   renderInsight?: (position: InsightPosition) => ReactNode;
 }
 
-/** The game: board, status, controls, setup, score and move history. */
+/** The game: board, status, result, controls, setup, score and move history. */
 export function GamePage({ renderInsight }: GamePageProps) {
   const { t } = useTranslation();
   const headingId = useId();
@@ -62,6 +63,7 @@ export function GamePage({ renderInsight }: GamePageProps) {
           </VisuallyHidden>
           <StatusBar />
           <Board />
+          <ResultBanner />
           <GameControls />
         </section>
         <aside className="flex flex-col gap-4">
