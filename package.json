@@ -1,7 +1,7 @@
 {
   "name": "tic-tac-toe-lab",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "A tic-tac-toe game built as a showcase of frontend engineering: pure domain engine, minimax AI, accessible animated UI.",
   "license": "MIT",
   "author": "Saqib Rafiq",
@@ -34,7 +34,8 @@
     "e2e": "playwright test",
     "e2e:ui": "playwright test --ui",
     "e2e:update-snapshots": "sh scripts/update-snapshots.sh",
-    "lighthouse": "lhci autorun && lhci autorun --config=lighthouserc.mobile.json"
+    "lighthouse": "lhci autorun && lhci autorun --config=lighthouserc.mobile.json",
+    "readme-screenshots": "node scripts/readme-screenshots.ts"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",

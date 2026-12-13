@@ -1,0 +1,21 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  release-please:
+    name: release-please
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      # Keeps a release PR open with the next version and CHANGELOG entry, worked out from the
+      # Conventional Commits on main. Merging that PR tags the release and publishes it (ADR 0015).
+      - uses: googleapis/release-please-action@v5

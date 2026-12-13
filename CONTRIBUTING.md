@@ -38,6 +38,7 @@ pnpm dev       # http://localhost:5173
 | `pnpm e2e:ui`               | The same in Playwright's UI mode, to watch and debug tests                   |
 | `pnpm e2e:update-snapshots` | Regenerate the visual baselines in the Playwright Linux image (Docker)       |
 | `pnpm lighthouse`           | Lighthouse CI on the production build, desktop then mobile                   |
+| `pnpm readme-screenshots`   | Regenerate the README images in `docs/images` (after `pnpm build`)           |
 
 The first `pnpm test:storybook` needs a browser: `pnpm exec playwright install chromium`. For
 `pnpm e2e`, install all three: `pnpm exec playwright install chromium firefox webkit`. Run one
@@ -54,7 +55,7 @@ image for it (see [ADR 0014](docs/adr/0014-end-to-end-and-quality-gates.md)).
    Keep commits small and focused; commitlint checks every message.
 4. **Open a PR** using the template. The PR title must also be a Conventional
    Commit, because PRs are squash-merged and the title becomes the commit on
-   `main` (and the changelog entry).
+   `main` (and the changelog entry). The `PR title` check enforces this.
 5. **CI must be green** before merging. `main` is protected.
 
 Before opening a PR, run:
@@ -62,6 +63,15 @@ Before opening a PR, run:
 ```sh
 pnpm lint && pnpm typecheck && pnpm test:ci && pnpm build
 ```
+
+## Releases
+
+Releases are automated with [release-please](https://github.com/googleapis/release-please)
+([ADR 0015](docs/adr/0015-releases-and-published-docs.md)). After each merge to `main`, it
+updates a release PR with the next version, worked out from the Conventional Commits (`fix` →
+patch, `feat` → minor, `!` or `BREAKING CHANGE` → major), and the new `CHANGELOG.md`
+entry. Merging that PR tags the release and publishes it on GitHub. Vercel deploys `main`, and
+Storybook is published to GitHub Pages on every push to `main`.
 
 ## Git hooks
 
