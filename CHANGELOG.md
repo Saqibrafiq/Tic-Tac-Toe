@@ -5,6 +5,13 @@ All notable changes to this project are documented here. From 2.0.0 on, entries 
 [Conventional Commits](https://www.conventionalcommits.org/) on `main`; the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [2.1.0](https://github.com/Saqibrafiq/Tic-Tac-Toe/compare/v2.0.0...v2.1.0) (2026-12-13)
+
+
+### Features
+
+* **game:** player names, a result banner for every ending, aligned score tiles ([#12](https://github.com/Saqibrafiq/Tic-Tac-Toe/issues/12)) ([20e2235](https://github.com/Saqibrafiq/Tic-Tac-Toe/commit/20e2235e3027ef90b7f043ecc9d5f8ab17e68351))
+
 ## [2.0.0](https://github.com/Saqibrafiq/Tic-Tac-Toe/compare/v1.0.0-legacy...v2.0.0) (2026-12-13)
 
 A complete rewrite of the 2021 vanilla-JavaScript game as Tic-Tac-Toe Lab, built in reviewed
