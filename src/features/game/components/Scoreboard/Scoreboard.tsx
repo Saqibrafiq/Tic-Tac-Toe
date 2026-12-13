@@ -13,13 +13,14 @@ export function Scoreboard({ className }: { className?: string }) {
   const { t } = useTranslation();
   const score = useGameStore(useShallow(selectScore));
   const vsComputer = useGameStore((state) => state.mode === 'ai');
+  const names = useGameStore((state) => state.playerNames);
 
   const entries = [
     {
       id: 'X',
       label: vsComputer
         ? t('game.score.yourWins')
-        : t('game.score.wins', { player: playerName(t, 'X') }),
+        : t('game.score.wins', { player: playerName(t, 'X', names) }),
       value: score.X,
       tone: 'text-player-x',
     },
@@ -28,7 +29,7 @@ export function Scoreboard({ className }: { className?: string }) {
       id: 'O',
       label: vsComputer
         ? t('game.score.computerWins')
-        : t('game.score.wins', { player: playerName(t, 'O') }),
+        : t('game.score.wins', { player: playerName(t, 'O', names) }),
       value: score.O,
       tone: 'text-player-o',
     },
@@ -42,12 +43,16 @@ export function Scoreboard({ className }: { className?: string }) {
       <CardContent>
         <dl className="grid grid-cols-3 gap-2 text-center">
           {entries.map((entry) => (
+            // Number on top, label below: every number sits on the same line, and every label
+            // starts on the same line, however many lines it wraps to (two at most).
             <div
               key={entry.id}
-              className="flex flex-col-reverse gap-1 rounded-xl bg-surface-muted p-3"
+              className="flex min-w-0 flex-col items-center gap-1.5 rounded-xl bg-surface-muted p-3"
             >
-              <dt className="text-xs text-muted">{entry.label}</dt>
-              <dd className={cn('text-2xl font-semibold tabular-nums', entry.tone)}>
+              <dt className="order-last line-clamp-2 min-h-[2lh] text-xs leading-tight break-words text-muted">
+                {entry.label}
+              </dt>
+              <dd className={cn('text-2xl leading-none font-semibold tabular-nums', entry.tone)}>
                 {entry.value}
               </dd>
             </div>
