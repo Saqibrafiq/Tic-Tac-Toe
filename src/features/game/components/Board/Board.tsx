@@ -10,7 +10,7 @@ import { DURATION, EASE_OUT_EXPO, STAGGER } from '@/shared/lib/motion';
 
 import { playerName, positionName } from '../../lib/announcement';
 import { nextCell } from '../../lib/gridNavigation';
-import { selectIsAiTurn } from '../../store/gameStore';
+import { HUMAN_PLAYER, selectIsAiTurn } from '../../store/gameStore';
 import { useGameStore } from '../../store/useGameStore';
 import { Mark } from '../Mark/Mark';
 import { WinningLine } from '../WinningLine/WinningLine';
@@ -21,6 +21,8 @@ const ROWS = [0, 1, 2] as const;
 const SHAKE_X_PX = [0, -6, 6, -4, 4, 0];
 /** Cells start slightly smaller and grow in. */
 const ENTER_SCALE = 0.92;
+/** A draw settles the board with one gentle pulse. */
+const DRAW_PULSE_SCALE = ['scale(1)', 'scale(0.97)', 'scale(1)'];
 
 /**
  * The 3×3 board as an ARIA grid. One cell is in the tab order at a time (roving tabindex);
@@ -33,6 +35,7 @@ export function Board({ className }: { className?: string }) {
   const lastEvent = useGameStore((state) => state.lastEvent);
   const eventId = useGameStore((state) => state.eventId);
   const play = useGameStore((state) => state.play);
+  const mode = useGameStore((state) => state.mode);
 
   const [active, setActive] = useState<CellIndex>(0);
   const cellRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -49,7 +52,20 @@ export function Board({ className }: { className?: string }) {
     );
   }, [eventId, lastEvent, reduceMotion, animate, scope]);
 
+  // When the move that ends a game in a draw is played, the board settles with a gentle pulse.
+  useEffect(() => {
+    if (lastEvent?.type !== 'played' || status.kind !== 'draw' || reduceMotion) return;
+    void animate(
+      scope.current,
+      { transform: DRAW_PULSE_SCALE },
+      { duration: DURATION.slow * 2, ease: 'easeInOut' },
+    );
+  }, [eventId, lastEvent, status.kind, reduceMotion, animate, scope]);
+
   const winningLine = status.kind === 'won' ? status.line : null;
+  // Endings without a winner to celebrate fade the board: every mark after a draw, and all but
+  // the computer's winning line after a loss.
+  const lostToComputer = mode === 'ai' && status.kind === 'won' && status.winner !== HUMAN_PLAYER;
   const aiTurn = useGameStore(selectIsAiTurn);
   // No one can play when the game is over or while the computer is choosing.
   const turn = status.kind === 'in-progress' && !aiTurn ? status.turn : null;
@@ -87,6 +103,7 @@ export function Board({ className }: { className?: string }) {
           {CELL_INDICES.slice(row * SIZE, row * SIZE + SIZE).map((cell) => {
             const mark = board[cell];
             const winning = winningLine?.includes(cell) ?? false;
+            const faded = status.kind === 'draw' || (lostToComputer && !winning);
             const unavailable = mark !== null || turn === null;
             return (
               <m.div
@@ -106,6 +123,7 @@ export function Board({ className }: { className?: string }) {
                   aria-label={labelFor(cell)}
                   aria-disabled={unavailable}
                   data-winning={winning || undefined}
+                  data-faded={faded || undefined}
                   onFocus={() => {
                     setActive(cell);
                   }}
@@ -122,7 +140,13 @@ export function Board({ className }: { className?: string }) {
                   )}
                 >
                   {mark ? (
-                    <Mark player={mark} />
+                    <Mark
+                      player={mark}
+                      className={cn(
+                        'transition-[opacity,filter] duration-(--duration-slow)',
+                        faded && 'opacity-35 grayscale',
+                      )}
+                    />
                   ) : (
                     turn && (
                       <Mark

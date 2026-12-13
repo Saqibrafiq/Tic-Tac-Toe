@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { playMoves, renderGame } from '../../test/renderGame';
@@ -68,5 +68,38 @@ describe('Board', () => {
     expect(cells()[0]).toHaveAccessibleName('top left, X, winning line');
     expect(cells()[3]).toHaveAccessibleName('middle left, O');
     expect(cells()[5]).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('fades every mark after a draw', () => {
+    const { store } = renderGame(<Board />);
+    playMoves(store, [0, 1, 2, 4, 3, 5, 7, 6, 8]);
+
+    for (const cell of cells()) expect(cell).toHaveAttribute('data-faded', 'true');
+  });
+
+  it('fades all but the computer’s winning line after a loss, and nothing after a win', () => {
+    const { store } = renderGame(<Board />);
+    playMoves(store, [0, 3, 1, 4, 2]);
+    expect(cells().filter((cell) => cell.hasAttribute('data-faded'))).toHaveLength(0);
+
+    act(() => {
+      store.getState().restart();
+      store.getState().setMode('ai');
+    });
+    act(() => {
+      // You (X) play 0, 1 and 8; the computer (O) completes the middle row.
+      for (const [cell, ai] of [
+        [0, 3],
+        [1, 4],
+        [8, 5],
+      ] as const) {
+        store.getState().play(cell);
+        store.getState().playAi(ai, store.getState().game.cursor);
+      }
+    });
+
+    expect(store.getState().game.status).toMatchObject({ kind: 'won', winner: 'O' });
+    const faded = cells().map((cell) => cell.hasAttribute('data-faded'));
+    expect(faded).toEqual([true, true, true, false, false, false, true, true, true]);
   });
 });
