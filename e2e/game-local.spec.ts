@@ -12,8 +12,10 @@ test.describe('two players on one device', () => {
     await expect(game.cell(0)).toHaveAccessibleName('top left, X, winning line');
     await expect(game.cell(8)).toBeDisabled();
     await expect(game.score).toContainText('X wins1');
+    await expect(game.result).toContainText('X wins!');
 
     await game.control('New game').click();
+    await expect(game.result).toBeHidden();
     await expect(game.status).toHaveText('X to move');
     await expect(game.cell(0)).toHaveAccessibleName('top left, empty');
   });
@@ -22,6 +24,29 @@ test.describe('two players on one device', () => {
     await game.play(0, 1, 2, 4, 3, 5, 7, 6, 8);
     await expect(game.status).toHaveText('Draw');
     await expect(game.score).toContainText('Draws1');
+    await expect(game.result).toContainText('It’s a draw');
+    await expect(game.cell(0)).toHaveAttribute('data-faded', 'true');
+
+    await game.result.getByRole('button', { name: 'Play again' }).click();
+    await expect(game.status).toHaveText('X to move');
+    // Focus stays on the board, on the square played last.
+    await expect(game.cell(8)).toBeFocused();
+  });
+
+  test('players name each other, and the names stay after a reload', async ({ game, page }) => {
+    await game.nameField('X').fill('Ada');
+    await game.nameField('O').fill('Grace');
+    await expect(game.status).toHaveText('Ada to move');
+
+    await game.play(0, 3, 1, 4, 2);
+    await expect(game.status).toHaveText('Ada wins');
+    await expect(game.result).toContainText('Ada wins!');
+    await expect(game.score).toContainText('Ada wins1');
+    await expect(game.historyEntry(2)).toContainText('Grace middle left');
+
+    await page.reload();
+    await expect(game.nameField('O')).toHaveValue('Grace');
+    await expect(game.status).toHaveText('Ada wins');
   });
 
   test('undo, redo and travelling through the history', async ({ game }) => {
