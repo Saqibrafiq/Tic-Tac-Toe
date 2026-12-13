@@ -1,7 +1,7 @@
 {
   "name": "tic-tac-toe-lab",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "A tic-tac-toe game built as a showcase of frontend engineering: pure domain engine, minimax AI, accessible animated UI.",
   "license": "MIT",
   "author": "Saqib Rafiq",
