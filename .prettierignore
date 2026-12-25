@@ -5,3 +5,4 @@ playwright-report
 test-results
 pnpm-lock.yaml
 CHANGELOG.md
+.release-please-manifest.json
